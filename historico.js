@@ -193,48 +193,156 @@
     section.hidden = false;
   }
 
-  function renderRainChart(months) {
+  // La estación solo tiene registro de lluvia desde esta fecha; antes los
+  // ficheros dan 0, que no significa "no llovió".
+  var RAIN_SINCE = '2026-06-25';
+
+  function fmtMm(v) {
+    return v.toFixed(1).replace('.', ',') + ' mm';
+  }
+
+  // items: [{ axis, tip, rain }] · rain = null si no hay datos
+  function drawRainSvg(items, minBarW) {
     var wrap = document.getElementById('hist-rain-chart');
-    var section = document.getElementById('hist-rain');
-    var withRain = months.filter(function (m) { return m.rain > 0; });
-    if (!withRain.length) return;
-
-    var W = Math.max(months.length * 46, 320), H = 180;
-    var padL = 34, padB = 26, padT = 18;
-    var rMax = Math.max.apply(null, months.map(function (m) { return m.rain; })) || 1;
+    var style = getComputedStyle(wrap);
+    var avail = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    var padL = 48, padB = 28, padT = 24, H = 250;
+    // El SVG se dibuja a tamaño real (1 unidad = 1 px) para que el texto no encoja
+    var W = Math.floor(Math.max(avail, padL + items.length * minBarW, 280));
+    var rMax = Math.max.apply(null, items.map(function (it) { return it.rain || 0; })) || 1;
     var scaleY = function (r) { return H - padB - (r / rMax) * (H - padB - padT); };
-    var barW = (W - padL) / months.length;
+    var barW = (W - padL) / items.length;
+    var gap = Math.min(barW * 0.2, 10);
 
-    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'hist-svg' });
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'hist-svg hist-rain-svg' });
+    svg.style.width = W + 'px';
     var steps = 4;
     for (var i = 0; i <= steps; i++) {
       var r = (i / steps) * rMax;
       var y = scaleY(r);
       svg.appendChild(svgEl('line', { x1: padL, x2: W, y1: y, y2: y, class: 'hist-grid-line' }));
       var lbl = svgEl('text', { x: 0, y: y + 4, class: 'hist-axis-label' });
-      lbl.textContent = Math.round(r) + 'mm';
+      lbl.textContent = (rMax < 8 ? r.toFixed(1).replace('.', ',') : Math.round(r)) + ' mm';
       svg.appendChild(lbl);
     }
 
-    months.forEach(function (m, idx) {
-      var x = padL + idx * barW + 2;
-      var y = scaleY(m.rain);
-      svg.appendChild(svgEl('rect', { x: x, y: y, width: barW - 4, height: (H - padB) - y, class: 'hist-rain-bar' }));
-      if (m.rain > 0) {
-        var vlbl = svgEl('text', { x: x + (barW - 4) / 2, y: y - 3, class: 'hist-bar-value', 'text-anchor': 'middle' });
-        vlbl.textContent = Math.round(m.rain);
-        svg.appendChild(vlbl);
+    // Etiquetas del eje X: una de cada N si no caben todas
+    var labelStep = Math.max(1, Math.ceil((items[0].axis.length > 3 ? 48 : 26) / barW));
+    items.forEach(function (it, idx) {
+      var x = padL + idx * barW;
+      var cx = x + barW / 2;
+      var g = svgEl('g', { class: 'hist-rain-col' });
+      g.appendChild(svgEl('rect', { x: x, y: padT, width: barW, height: H - padT, class: 'hist-rain-hit' }));
+      if (it.rain > 0) {
+        var y = scaleY(it.rain);
+        g.appendChild(svgEl('rect', { x: x + gap / 2, y: y, width: barW - gap, height: (H - padB) - y, rx: 2, class: 'hist-rain-bar' }));
+        var txt = it.rain < 10 ? it.rain.toFixed(1).replace('.', ',') : String(Math.round(it.rain));
+        if (barW >= txt.length * 7 + 2) {
+          var vlbl = svgEl('text', { x: cx, y: y - 5, class: 'hist-bar-value', 'text-anchor': 'middle' });
+          vlbl.textContent = txt;
+          g.appendChild(vlbl);
+        }
       }
-      if (idx % Math.ceil(months.length / 14) === 0) {
-        var xlbl = svgEl('text', { x: x + (barW - 4) / 2, y: H - 8, class: 'hist-axis-label', 'text-anchor': 'middle' });
-        xlbl.textContent = m.label;
-        svg.appendChild(xlbl);
+      if (idx % labelStep === 0) {
+        var xlbl = svgEl('text', { x: cx, y: H - 8, class: 'hist-axis-label', 'text-anchor': 'middle' });
+        xlbl.textContent = it.axis;
+        g.appendChild(xlbl);
       }
+      attachTooltip(g, it.tip + ': ' + (it.rain == null ? 'sin datos' : fmtMm(it.rain)));
+      svg.appendChild(g);
     });
 
     wrap.innerHTML = '';
     wrap.appendChild(svg);
-    section.hidden = false;
+  }
+
+  function renderRainChart(months) {
+    var section = document.getElementById('hist-rain');
+    var yearSel = document.getElementById('hist-rain-year');
+    var monthSel = document.getElementById('hist-rain-month');
+    var totalEl = document.getElementById('hist-rain-total');
+    months = months.filter(function (m) { return m.key >= RAIN_SINCE.slice(0, 7); });
+    if (!months.some(function (m) { return m.rain > 0; })) return;
+
+    var years = Array.from(new Set(months.map(function (m) { return m.key.slice(0, 4); }))).sort();
+    yearSel.innerHTML = years.map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('') +
+      '<option value="all">Todos los años</option>';
+    yearSel.value = years[years.length - 1];
+
+    function monthNum(m) { return parseInt(m.key.slice(5, 7), 10); }
+    function yearMonths() {
+      return months.filter(function (m) { return m.key.slice(0, 4) === yearSel.value; });
+    }
+    function fillMonths() {
+      var previous = monthSel.value;
+      monthSel.hidden = yearSel.value === 'all';
+      monthSel.innerHTML = '<option value="all">Todo el año</option>' + yearMonths().map(function (m) {
+        return '<option value="' + monthNum(m) + '">' + MONTH_NAMES[monthNum(m) - 1] + '</option>';
+      }).join('');
+      monthSel.value = previous;
+      if (!monthSel.value) monthSel.value = 'all';
+    }
+    function showTotal(label, items) {
+      var total = items.reduce(function (sum, it) { return sum + (it.rain || 0); }, 0);
+      totalEl.textContent = 'Total ' + label + ': ' + fmtMm(total) + ' · registro de lluvia desde el ' + fmtDate(RAIN_SINCE);
+    }
+
+    var request = 0;
+    var last = null;
+    function draw(label, items, minBarW) {
+      last = { items: items, minBarW: minBarW };
+      showTotal(label, items);
+      drawRainSvg(items, minBarW);
+    }
+
+    function render() {
+      var current = ++request;
+      var year = yearSel.value;
+      if (year === 'all') {
+        draw('registrado', months.map(function (m) { return { axis: m.label, tip: m.label, rain: m.rain }; }), 34);
+        return;
+      }
+      if (monthSel.value === 'all') {
+        var byMonth = {};
+        yearMonths().forEach(function (m) { byMonth[monthNum(m)] = m.rain; });
+        draw(year, MONTH_NAMES.map(function (name, i) {
+          return { axis: name, tip: name + ' ' + year, rain: byMonth[i + 1] == null ? null : byMonth[i + 1] };
+        }), 30);
+        return;
+      }
+      var month = parseInt(monthSel.value, 10);
+      var prefix = year + '-' + (month < 10 ? '0' : '') + month;
+      fetchYearDays(year).then(function (days) {
+        if (current !== request) return;
+        var byDate = {};
+        days.forEach(function (d) { byDate[d.date] = d.rain; });
+        var count = new Date(Date.UTC(parseInt(year, 10), month, 0)).getUTCDate();
+        var items = [];
+        for (var day = 1; day <= count; day++) {
+          var date = prefix + '-' + (day < 10 ? '0' : '') + day;
+          items.push({ axis: String(day), tip: fmtDate(date), rain: date < RAIN_SINCE || byDate[date] == null ? null : byDate[date] });
+        }
+        draw(MONTH_NAMES[month - 1] + ' ' + year, items, 24);
+      }).catch(function () {
+        if (current !== request) return;
+        last = null;
+        totalEl.textContent = '';
+        document.getElementById('hist-rain-chart').innerHTML = '<p class="inc-empty">No se han podido cargar los datos de ' + year + '.</p>';
+      });
+    }
+
+    yearSel.onchange = function () { fillMonths(); render(); };
+    monthSel.onchange = render;
+    var lastWidth = window.innerWidth;
+    window.addEventListener('resize', function () {
+      if (window.innerWidth === lastWidth || !last) return;
+      lastWidth = window.innerWidth;
+      drawRainSvg(last.items, last.minBarW);
+    });
+
+    section.hidden = false; // antes de dibujar: hace falta conocer el ancho
+    fillMonths();
+    render();
   }
 
   function renderExtremes(extremes) {

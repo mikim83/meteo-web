@@ -139,9 +139,39 @@
 
 .hist-bar-value {
   fill: var(--text);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   font-family: var(--font);
+}
+
+.hist-selects {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hist-rain-svg {
+  height: 250px;
+  min-width: 0;
+}
+
+.hist-rain-svg .hist-axis-label {
+  font-size: 11px;
+}
+
+.hist-rain-hit {
+  fill: transparent;
+}
+
+.hist-rain-col {
+  cursor: pointer;
+}
+
+.hist-rain-col:hover .hist-rain-hit {
+  fill: var(--border);
+}
+
+.hist-rain-col:hover .hist-rain-bar {
+  opacity: 1;
 }
 
 .hist-heatmap-subtitle {
