@@ -10,8 +10,40 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://meteo.dob-world.com/historico.html">
   <link rel="canonical" href="https://meteo.dob-world.com/historico.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "Histórico meteorológico — Meteo Cerdanyola del Vallès",
+    "description": "Histórico meteorológico de Cerdanyola del Vallès desde junio de 2023: temperaturas mensuales, récords, lluvia acumulada y efemérides.",
+    "url": "https://meteo.dob-world.com/historico.html",
+    "inLanguage": "es",
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "Meteo Cerdanyola del Vallès",
+      "url": "https://meteo.dob-world.com/"
+    },
+    "breadcrumb": {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Meteo Cerdanyola del Vallès",
+          "item": "https://meteo.dob-world.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Histórico",
+          "item": "https://meteo.dob-world.com/historico.html"
+        }
+      ]
+    }
+  }
+  </script>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="historico.css?v=20261011a">
+  <link rel="stylesheet" href="historico.css?v=20261227a">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
 </head>
@@ -63,7 +95,14 @@
       </section>
 
       <section id="hist-rain" class="hist-section" hidden>
-        <h2 class="hist-title">Lluvia acumulada por mes</h2>
+        <div class="hist-title-row">
+          <h2 class="hist-title">Lluvia acumulada</h2>
+          <div class="hist-selects">
+            <select id="hist-rain-year" class="hist-year-select" aria-label="Año"></select>
+            <select id="hist-rain-month" class="hist-year-select" aria-label="Mes"></select>
+          </div>
+        </div>
+        <p id="hist-rain-total" class="hist-heatmap-subtitle" aria-live="polite"></p>
         <div id="hist-rain-chart" class="hist-chart-wrap"></div>
       </section>
 
@@ -77,6 +116,6 @@
       <p><a href="index.html">Meteo Cerdanyola en tiempo real</a> · <a href="incendios.html">Incendios</a> · <a href="instrucciones.html">Instrucciones</a></p>
     </footer>
   </div>
-  <script src="historico.js?v=20261011a"></script>
+  <script src="historico.js?v=20261227b"></script>
 </body>
 </html>
