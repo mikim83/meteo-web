@@ -178,6 +178,26 @@ Estación aficionada: los datos no son oficiales. Avisos oficiales en Meteocat (
 """
 
 
+def update_dataset(page):
+    """Mantiene en los datos para buscadores (JSON-LD) un enlace por cada meteo_AAAA.txt que exista."""
+    years = sorted(f for f in os.listdir(BASE) if re.fullmatch(r"meteo_\d{4}\.txt", f))
+
+    def rewrite(m):
+        try:
+            data = json.loads(m.group(2))
+            if data.get("@type") != "Dataset" or not years:
+                return m.group(0)
+            keep = [d for d in data["distribution"] if not re.search(r"/meteo_\d{4}\.txt$", d["contentUrl"])]
+            data["distribution"] = keep + [
+                {"@type": "DataDownload", "contentUrl": f"https://meteo.dob-world.com/{f}", "encodingFormat": "text/csv"}
+                for f in years]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return m.group(0)
+        return m.group(1) + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + m.group(3)
+
+    return re.sub(r'(<script type="application/ld\+json">)(.*?)(</script>)', rewrite, page, flags=re.S)
+
+
 def write_atomic(path, content):
     fd, tmp = tempfile.mkstemp(dir=BASE, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -199,6 +219,7 @@ def main():
         count=1,
         flags=re.S,
     )
+    new = update_dataset(new)
     if new != page:
         write_atomic(path, new)
     write_atomic(BASE + "index.md", build_md(d))

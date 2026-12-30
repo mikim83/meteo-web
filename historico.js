@@ -573,7 +573,8 @@
     if (!years.length) return;
 
     select.innerHTML = years.map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('');
-    select.value = currentYear;
+    // Si la estación no ha dado aún datos del año en curso, el último que haya
+    select.value = years.indexOf(currentYear) >= 0 ? currentYear : years[years.length - 1];
 
     select.onchange = function () { renderHeatmapYear(select.value); };
     renderHeatmapYear(select.value);
@@ -586,9 +587,13 @@
     if (!yearSummaries || !yearSummaries.length) return;
 
     el.innerHTML = yearSummaries.map(function (g) {
+      // El año en que empieza el registro de lluvia solo tiene una parte
+      var since = RAIN_SINCE.slice(0, 4);
+      var rain = g.year < since ? 'lluvia sin registro' :
+        g.rain.toFixed(0) + ' mm' + (g.year === since ? ' desde el 25 jun' : '');
       return '<div class="history-card"><div class="history-card-title">' + g.year + '</div>' +
         '<div class="hist-record-value">' + g.tavg.toFixed(1) + '\u00a0°C media</div>' +
-        '<div class="history-card-subtitle">↑' + g.tmax.toFixed(1) + '° · ↓' + g.tmin.toFixed(1) + '° · 🌧️ ' + g.rain.toFixed(0) + ' mm · ' + g.n + ' días</div></div>';
+        '<div class="history-card-subtitle">↑' + g.tmax.toFixed(1) + '° · ↓' + g.tmin.toFixed(1) + '° · 🌧️ ' + rain + ' · ' + g.n + (g.n === 1 ? ' día' : ' días') + '</div></div>';
     }).join('');
     section.hidden = false;
   }
