@@ -52,6 +52,8 @@
   const heroChipsEl = document.getElementById('hero-chips');
   const heroUpdatedEl = document.getElementById('hero-updated');
   const heatwaveBannerEl = document.getElementById('heatwave-banner');
+  const alertLineEl = document.getElementById('alert-line');
+  const warningsEl = document.getElementById('warnings');
   const astroEl = document.getElementById('astro');
   const astroSolarEl = document.getElementById('astro-solar');
   const astroLunarEl = document.getElementById('astro-lunar');
@@ -63,7 +65,7 @@
   // se ve. Cada paso se pinta solo cuando sus peticiones y las de todos los pasos
   // anteriores han terminado (bien o mal); los diagramas van al final.
   var REVEAL_STEPS = [
-    { name: 'hero', needs: ['index', 'heatwave'] },
+    { name: 'hero', needs: ['index', 'heatwave', 'avisos'] },
     { name: 'history', needs: ['history'] },
     { name: 'forecast', needs: ['forecast'] },
     { name: 'astro', needs: ['index'] },
@@ -97,7 +99,7 @@
 
   // Por si alguna petición se queda colgada: a los 10 s se muestra lo que haya.
   setTimeout(function () {
-    ['index', 'heatwave', 'history', 'forecast', 'pollen'].forEach(settle);
+    ['index', 'heatwave', 'avisos', 'history', 'forecast', 'pollen'].forEach(settle);
   }, 10000);
 
   const POLLEN_TYPES = [
@@ -512,7 +514,21 @@
   function renderProfile(el, hrs, span, uid) {
     var n = hrs.length;
     if (n < 2) return;
-    var STEP = 32, RELIEF = 160, TOP = 34, BASE = TOP + RELIEF, SKY = 26, PROB = 20, WIND = 44;
+    // Las franjas de aviso que coinciden en horas se apilan; las graves, arriba
+    var LANE = 18, ends = [];
+    var bands = alerts.map(function (a) {
+      var idx = [];
+      hrs.forEach(function (h, i) { if (h.ts * 1000 < a.end && (h.ts + span * 3600) * 1000 > a.start) idx.push(i); });
+      return { a: a, from: idx[0], to: idx[idx.length - 1] };
+    }).filter(function (b) { return b.from !== undefined; })
+      .sort(function (p, q) { return AL_RANK[q.a.level] - AL_RANK[p.a.level] || p.from - q.from; });
+    bands.forEach(function (b) {
+      var lane = 0;
+      while (lane < 2 && ends[lane] !== undefined && ends[lane] >= b.from) lane++;
+      ends[lane] = Math.max(ends[lane] === undefined ? -1 : ends[lane], b.to);
+      b.lane = lane;
+    });
+    var STEP = 32, RELIEF = 160, TOP = 34 + ends.length * LANE, BASE = TOP + RELIEF, SKY = 26, PROB = 20, WIND = 44;
     var anyRain = hrs.some(function (h) { return h.precip > 0; });
     var RAIN = anyRain ? 56 : 8; // sin lluvia prevista, su franja desaparece
     var W = n * STEP, H = BASE + SKY + PROB + RAIN + WIND + 22;
@@ -537,6 +553,9 @@
     hrs.forEach(function (h, i) {
       if (!h.is_day) svg += '<rect x="' + i * STEP + '" y="' + (TOP - 14) + '" width="' + (STEP + 0.5) + '" height="' + (BASE - TOP + 14) + '" fill="url(#' + uid + '-hatch)"/>';
     });
+    bands.forEach(function (b) {
+      svg += '<rect class="alert-area lv-' + b.a.level + '" x="' + b.from * STEP + '" y="' + (TOP - 14) + '" width="' + (b.to - b.from + 1) * STEP + '" height="' + (BASE - TOP + 14) + '"/>';
+    });
     levels.forEach(function (l) { svg += '<line class="grid" x1="0" x2="' + W + '" y1="' + y(l) + '" y2="' + y(l) + '"/>'; });
     svg += '<path class="land" d="' + area + '"/><g clip-path="url(#' + uid + '-terrain)">';
     for (var k = 1; k <= 12; k++) svg += '<path class="contour" d="' + ridge + '" transform="translate(0 ' + k * 14 + ')"/>';
@@ -560,6 +579,13 @@
       if (h.wind_deg != null) svg += '<path class="arrow" d="M0 -8 L0 8 M-4 3 L0 8 L4 3" transform="translate(' + cx + ' ' + (WINDTOP + 14) + ') rotate(' + h.wind_deg + ')"/>';
       svg += '<text class="mm" x="' + cx + '" y="' + (WINDTOP + 36) + '">' + fcNum(h.wind) + '</text>';
       svg += '<text class="hour" data-i="' + i + '" x="' + cx + '" y="' + (H - 4) + '">' + fcHour(h.t) + '</text>';
+    });
+    bands.forEach(function (b) {
+      var w = (b.to - b.from + 1) * STEP, room = Math.floor((w - 22) / 6.7); // caracteres que caben
+      var label = b.a.kind.length > room ? (room > 3 ? b.a.kind.slice(0, room - 1) + '…' : '') : b.a.kind;
+      var top = 20 + b.lane * LANE;
+      svg += '<g class="alert-band lv-' + b.a.level + '"><title>' + fcEsc(b.a.title) + '</title><rect x="' + b.from * STEP + '" y="' + top + '" width="' + w + '" height="' + (LANE - 2) + '"/>' +
+        '<text x="' + (b.from * STEP + 6) + '" y="' + (top + 12) + '">⚠ ' + fcEsc(label) + '</text></g>';
     });
     svg += '<circle class="marker" r="4.5"/>';
 
@@ -604,10 +630,14 @@
         '<span>hum. ' + fcNum(h.hum) + ' %</span>', '<span>nubes ' + fcNum(h.cloud) + ' %</span>', '<span>' + fcNum(h.pressure) + ' hPa</span>',
         '<span>UV ' + fcNum(h.uv, 1) + '</span>', h.freezing != null ? '<span>isoterma 0° ' + Math.round(h.freezing) + ' m</span>' : '',
         h.pop_storm ? '<span>tormenta ' + fcNum(h.pop_storm) + ' %</span>' : ''];
+      bands.forEach(function (b) {
+        if (sel >= b.from && sel <= b.to) parts.push('<span class="alert-text lv-' + b.a.level + '">⚠ ' + fcEsc(b.a.title) + '</span>');
+      });
       read.innerHTML = parts.join(' ');
       box.setAttribute('aria-valuenow', sel);
       box.setAttribute('aria-valuetext', fcWhen(h.t, true) + ': ' + fcNum(h.temp, 1) + ' grados, ' + h.sky.label);
     }
+    plot.querySelectorAll('.alert-band').forEach(function (g) { g.addEventListener('click', showAlerts); });
     function pick(e) {
       var r = plot.getBoundingClientRect();
       select(Math.floor((e.clientX - r.left) / r.width * W / STEP));
@@ -658,13 +688,16 @@
       var sentence = (d.date === today ? 'Hoy' : date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })) + ': ' + d.sky.label +
         ', mínima ' + fcNum(d.tmin) + ' y máxima ' + fcNum(d.tmax) + ' grados, ' + (rain ? fcNum(d.precip, 1) + ' milímetros de lluvia' : 'sin lluvia apreciable') +
         (d.pop != null ? ', probabilidad ' + fcNum(d.pop) + ' por ciento' : '') + '. Viento de hasta ' + fcNum(d.wind) + ' kilómetros por hora.';
-      return '<li><p class="sr-only">' + fcEsc(sentence) + '</p><div class="cols" aria-hidden="true">' +
+      var warned = alerts.filter(function (a) { return d.date >= alDay(a.start) && d.date <= alDay(a.end - 60000); });
+      if (warned.length) sentence += ' ' + warned.map(function (a) { return a.title; }).join('. ') + '.';
+      return '<li' + (warned.length ? ' class="lv-' + warned[0].level + '"' : '') + '><p class="sr-only">' + fcEsc(sentence) + '</p><div class="cols" aria-hidden="true">' +
         '<span class="day">' + label + '</span>' + fcIcon(fcIconName({ code: d.sky.code }), 24) +
         '<span class="min">' + fcNum(d.tmin) + '°</span>' +
         '<span class="range"><i style="left:' + (d.tmin - low) / span * 100 + '%;right:' + (100 - (d.tmax - low) / span * 100) + '%"></i></span>' +
         '<span class="max">' + fcNum(d.tmax) + '°</span>' +
         '<span class="wet' + (rain ? '' : ' dry') + '">' + (rain ? fcNum(d.precip, 1) + ' mm' : '—') + (d.pop != null ? '<small>' + fcNum(d.pop) + ' %</small>' : '') + '</span>' +
-        '<span class="blow">' + fcEsc(d.wind_dir || '') + ' ' + fcNum(d.wind) + ' km/h</span></div></li>';
+        '<span class="blow">' + fcEsc(d.wind_dir || '') + ' ' + fcNum(d.wind) + ' km/h</span>' +
+        (warned.length ? '<span class="alert-day">⚠ ' + fcEsc(warned.map(function (a) { return a.title; }).join(' · ')) + '</span>' : '') + '</div></li>';
     }).join('') + '</ol>';
   }
 
@@ -729,6 +762,85 @@
       })
       .catch(function () { if (!fcData) whenRevealed('forecast', showError); })
       .then(function () { settle('forecast'); });
+  }
+
+  // ─── Avisos oficiales de AEMET ───────────────────────────────────────────────
+  // avisos.json lo escribe scripts/fetch_avisos.py. Sin fichero, o con más de 3 h,
+  // no se sabe si hay avisos: no se muestra nada (nunca "no hay avisos").
+
+  var AL_LEVELS = { yellow: 'amarillo', orange: 'naranja', red: 'rojo' };
+  var AL_RANK = { yellow: 1, orange: 2, red: 3 };
+  var AL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 7v5m0 3h.01"/></svg>';
+  var alerts = [];
+
+  function alWhen(ms) {
+    return new Date(ms).toLocaleString('es-ES', { timeZone: TIMEZONE, weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function alDay(ms) { return new Date(ms).toLocaleDateString('sv-SE', { timeZone: TIMEZONE }); }
+
+  function parseAlerts(data) {
+    var now = Date.now();
+    if (!data || !Array.isArray(data.warnings) || !(now - Date.parse(data.updated) < 3 * 3600000)) return [];
+    return data.warnings.filter(function (w) {
+      return AL_LEVELS[w.level] && Date.parse(w.end) > now && !isNaN(Date.parse(w.start));
+    }).map(function (w) {
+      var start = Date.parse(w.start), end = Date.parse(w.end);
+      return {
+        level: w.level, kind: String(w.kind), title: 'Aviso ' + AL_LEVELS[w.level] + ' · ' + w.kind,
+        start: start, end: end, when: alWhen(start) + ' – ' + alWhen(end),
+        description: w.description, instruction: w.instruction, url: data.url
+      };
+    });
+  }
+
+  // El texto viene de fuera: todo se escribe escapado
+  function renderAlerts() {
+    if (!alertLineEl || !warningsEl) return;
+    alertLineEl.hidden = !alerts.length;
+    if (!alerts.length) {
+      alertLineEl.innerHTML = '';
+      if (warningsEl.open) warningsEl.close();
+      return;
+    }
+    var top = alerts[0];
+    alertLineEl.innerHTML = '<button type="button" class="alert-chip lv-' + top.level + '" aria-haspopup="dialog" aria-controls="warnings">' +
+      AL_ICON + '<strong>' + escapeHtml(top.title) + '</strong><small>' + escapeHtml(top.when) + '</small>' +
+      (alerts.length > 1 ? '<small>+' + (alerts.length - 1) + ' más</small>' : '') + '</button>';
+    warningsEl.querySelector('.alerts-list').innerHTML = alerts.map(function (a) {
+      return '<article class="lv-' + a.level + '"><h3>' + escapeHtml(a.title) + '</h3><p class="when">' + escapeHtml(a.when) + '</p>' +
+        (a.description ? '<p>' + escapeHtml(a.description) + '</p>' : '') +
+        (a.instruction ? '<p class="advice">' + escapeHtml(a.instruction) + '</p>' : '') +
+        '<p class="when">Fuente: AEMET · <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos" rel="noopener" target="_blank">ver el aviso oficial ↗</a></p></article>';
+    }).join('');
+  }
+
+  function showAlerts() {
+    if (warningsEl && warningsEl.showModal && !warningsEl.open) warningsEl.showModal();
+  }
+
+  function initAlerts() {
+    if (alertLineEl) alertLineEl.addEventListener('click', function (e) { if (e.target.closest('.alert-chip')) showAlerts(); });
+    // Un toque en el fondo oscurecido también cierra
+    if (warningsEl) warningsEl.addEventListener('click', function (e) { if (e.target === warningsEl) warningsEl.close(); });
+  }
+
+  function fetchAlerts() {
+    fetch('avisos.json?t=' + Math.floor(Date.now() / 300000))
+      .then(function (res) { if (!res.ok) throw new Error('Error de red'); return res.json(); })
+      .then(parseAlerts)
+      .catch(function () { return null; })
+      .then(function (list) {
+        // Un fallo de red no borra lo que ya se ve mientras siga vigente
+        var next = list || alerts.filter(function (a) { return a.end > Date.now(); });
+        var changed = JSON.stringify(next) !== JSON.stringify(alerts);
+        alerts = next;
+        if (changed) {
+          renderAlerts();
+          if (fcData && stepIndex('forecast') < revealIdx) renderForecast();
+        }
+        settle('avisos');
+      });
   }
 
   // ─── Ola de calor ────────────────────────────────────────────────────────────
@@ -1161,6 +1273,8 @@
 
   // ─── Init ────────────────────────────────────────────────────────────────────
 
+  initAlerts();
+  fetchAlerts();
   fetchIndexJson();
   initForecastTabs();
   fetchForecast();
@@ -1172,6 +1286,7 @@
     fetchStation();
   }, 60000);
   setInterval(fetchForecast, 15 * 60 * 1000);
+  setInterval(fetchAlerts, 5 * 60 * 1000);
 
   var wzImg = document.getElementById('wz-ens-img');
   function loadWzImg() {

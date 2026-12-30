@@ -92,13 +92,41 @@ def forecast_rows():
         return []
 
 
+def warning_rows():
+    """Avisos de AEMET vigentes. Sin filas si avisos.json falta o lleva más de 3 h sin actualizarse."""
+    try:
+        with open(BASE + "avisos.json", encoding="utf-8") as fh:
+            data = json.load(fh)
+        updated = datetime.fromisoformat(data["updated"])
+        now = datetime.now(updated.tzinfo)
+        if (now - updated).total_seconds() > 3 * 3600:
+            return []
+        levels = {"yellow": "amarillo", "orange": "naranja", "red": "rojo"}
+        rows = []
+        for w in data["warnings"]:
+            start, end = datetime.fromisoformat(w["start"]), datetime.fromisoformat(w["end"])
+            if end <= now:
+                continue
+            title = f"Aviso {levels[w['level']]} por {w['kind'].lower()}"
+            text = f"del {start:%d/%m %H:%M} al {end:%d/%m %H:%M}"
+            if w.get("description"):
+                text += f". {w['description']}"
+            rows.append((title, text))
+        return rows
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
 def build(d):
     when = when_of(d)
     rows = rows_of(d)
     items = "\n".join(
         f"        <li>{html.escape(k)}: {html.escape(v)}</li>" for k, v in rows if v
     )
+    warnings = "".join(f"        <li>{html.escape(k)}: {html.escape(v)}</li>\n" for k, v in warning_rows())
     return (
+        (f"      <h2>Avisos oficiales de AEMET</h2>\n      <ul>\n{warnings}      </ul>\n" if warnings else "")
+        +
         f'      <h2>Datos actuales en Cerdanyola del Vallès (lectura de las {html.escape(when)}, hora de Madrid)</h2>\n'
         f"      <ul>\n{items}\n      </ul>\n"
         + ("      <h2>Pronóstico</h2>\n      <ul>\n" + "".join(f"        <li>{html.escape(k)}: {html.escape(v)}</li>\n" for k, v in forecast_rows()) + "      </ul>\n" if forecast_rows() else "")
@@ -110,6 +138,11 @@ def build(d):
 def forecast_md():
     rows = forecast_rows()
     return "## Pronóstico\n\n" + "\n".join(f"- {k}: {v}" for k, v in rows) + "\n\n" if rows else ""
+
+
+def warnings_md():
+    rows = warning_rows()
+    return "## Avisos oficiales de AEMET\n\n" + "\n".join(f"- {k}: {v}" for k, v in rows) + "\n\n" if rows else ""
 
 
 def build_md(d):
@@ -128,7 +161,7 @@ location: Cerdanyola del Vallès, Barcelona (41.4911, 2.1401)
 
 Datos actuales de la estación (lectura de las {when}, hora de Madrid). Se actualizan cada minuto.
 
-## Ahora
+{warnings_md()}## Ahora
 
 {lines}
 
@@ -138,6 +171,7 @@ Datos actuales de la estación (lectura de las {when}, hora de Madrid). Se actua
 - [llms.txt](https://meteo.dob-world.com/llms.txt): descripción de los campos, unidades y ficheros de histórico.
 - [Histórico](https://meteo.dob-world.com/historico.html): récords, extremos y resúmenes por mes y año.
 - [forecast.json](https://meteo.dob-world.com/forecast.json): pronóstico de 7 días (AEMET, Météo-France AROME y Open-Meteo), con resumen de las próximas 24 h.
+- [avisos.json](https://meteo.dob-world.com/avisos.json): avisos oficiales de AEMET vigentes en Cerdanyola.
 - [Incendios en Cataluña](https://meteo.dob-world.com/incendios.html) ([JSON](https://meteo.dob-world.com/incendios.json)).
 
 Estación aficionada: los datos no son oficiales. Avisos oficiales en Meteocat (meteo.cat) y AEMET (aemet.es).
