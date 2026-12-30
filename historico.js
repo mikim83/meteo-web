@@ -72,44 +72,53 @@
     section.hidden = false;
   }
 
-  var tooltipEl = null;
-  function getTooltip() {
-    if (!tooltipEl) {
-      tooltipEl = document.createElement('div');
-      tooltipEl.className = 'hist-tooltip';
-      document.body.appendChild(tooltipEl);
-    }
-    return tooltipEl;
-  }
-  function positionTooltip(evt) {
-    var tip = getTooltip();
-    var x = evt.clientX, y = evt.clientY;
-    var pad = 14;
-    var rect = tip.getBoundingClientRect();
-    var left = x + pad;
-    var top = y - rect.height - pad;
-    if (left + rect.width > window.innerWidth - 4) left = x - rect.width - pad;
-    if (left < 4) left = 4;
-    if (top < 4) top = y + pad;
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
-  }
-  function showTooltip(evt, text) {
-    var tip = getTooltip();
-    tip.textContent = text;
-    tip.classList.add('visible');
-    positionTooltip(evt);
-  }
-  function hideTooltip() {
-    if (tooltipEl) tooltipEl.classList.remove('visible');
-  }
-  document.addEventListener('pointerdown', hideTooltip, true);
+  // Cada marca lleva su texto en data-tip. Se elige tocando, arrastrando el dedo
+  // sin levantarlo (o con el ratón o las flechas) y se escribe encima de la caja.
+  function setTip(el, text) { el.setAttribute('data-tip', text); }
 
-  function attachTooltip(el, text) {
-    el.addEventListener('pointerenter', function (e) { showTooltip(e, text); });
-    el.addEventListener('pointermove', function (e) { positionTooltip(e); });
-    el.addEventListener('pointerleave', hideTooltip);
-    el.addEventListener('pointerdown', function (e) { showTooltip(e, text); });
+  function selectable(wrap, initial) {
+    var read = wrap.previousElementSibling;
+    if (!read || !read.classList.contains('history-readout')) {
+      read = document.createElement('p');
+      read.className = 'history-readout';
+      wrap.parentNode.insertBefore(read, wrap);
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'slider');
+      wrap.setAttribute('aria-label', wrap.parentNode.querySelector('.hist-title').textContent);
+      wrap.setAttribute('aria-valuemin', '0');
+      var at = function (e) {
+        var hit = document.elementFromPoint(e.clientX, e.clientY);
+        var mark = hit && hit.closest('[data-tip]');
+        if (mark && wrap.contains(mark)) wrap._select(mark);
+      };
+      wrap.addEventListener('pointerdown', at);
+      wrap.addEventListener('pointermove', at);
+      wrap.addEventListener('keydown', function (e) {
+        var marks = Array.prototype.slice.call(wrap.querySelectorAll('[data-tip]'));
+        var i = marks.indexOf(wrap.querySelector('[data-tip].on'));
+        var to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: marks.length - 1 }[e.key];
+        if (to === undefined || !marks.length) return;
+        e.preventDefault();
+        wrap._select(marks[Math.max(0, Math.min(marks.length - 1, to))]);
+      });
+    }
+    wrap._select = function (mark) {
+      var marks = Array.prototype.slice.call(wrap.querySelectorAll('[data-tip]'));
+      marks.forEach(function (m) { m.classList.toggle('on', m === mark); });
+      read.textContent = mark.getAttribute('data-tip');
+      wrap.setAttribute('aria-valuemax', marks.length - 1);
+      wrap.setAttribute('aria-valuenow', marks.indexOf(mark));
+      wrap.setAttribute('aria-valuetext', read.textContent);
+    };
+    // Si el dibujo no cabe, deslizar en horizontal desplaza en vez de seleccionar
+    wrap.classList.toggle('can-scroll', wrap.scrollWidth > wrap.clientWidth + 1);
+    var all = wrap.querySelectorAll('[data-tip]');
+    if (all.length) wrap._select(initial || all[all.length - 1]);
+  }
+
+  function innerWidthOf(wrap) {
+    var style = getComputedStyle(wrap);
+    return wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   }
 
   function svgEl(tag, attrs) {
@@ -118,55 +127,50 @@
     return e;
   }
 
+  var lastMonthly = null;
   function drawMonthlyTempSvg(months, wide) {
     var wrap = document.getElementById('hist-monthly-chart');
-    var minBarSpacing = wide ? 46 : 70;
-    var W = Math.max(months.length * minBarSpacing, 320), H = 220;
-    var padL = 34, padB = 26, padT = 10;
-    var allTemps = [];
-    months.forEach(function (m) { allTemps.push(m.tmin, m.tmax); });
-    var tMin = Math.floor(Math.min.apply(null, allTemps) - 2);
-    var tMax = Math.ceil(Math.max.apply(null, allTemps) + 2);
-    var scaleY = function (t) { return H - padB - ((t - tMin) / (tMax - tMin)) * (H - padB - padT); };
+    lastMonthly = [months, wide];
+    var padL = 34, padB = 26, padT = 22, H = 250, BASE = H - padB;
+    // A tamaño real (1 unidad = 1 px) para que el texto no encoja
+    var W = Math.floor(Math.max(innerWidthOf(wrap), padL + months.length * (wide ? 6 : 20), 280));
+    var tMin = Math.floor((Math.min.apply(null, months.map(function (m) { return m.tmin; })) - 6) / 5) * 5;
+    var tMax = Math.ceil((Math.max.apply(null, months.map(function (m) { return m.tmax; })) + 1) / 5) * 5;
+    var y = function (t) { return BASE - (t - tMin) / (tMax - tMin) * (BASE - padT); };
     var barW = (W - padL) / months.length;
+    var x = function (i) { return padL + i * barW + barW / 2; };
+    var path = function (key) {
+      return 'M' + padL + ' ' + y(months[0][key]).toFixed(1) +
+        months.map(function (m, i) { return 'L' + x(i).toFixed(1) + ' ' + y(m[key]).toFixed(1); }).join('') +
+        'L' + W + ' ' + y(months[months.length - 1][key]).toFixed(1);
+    };
+    var area = path('tmax') + 'L' + W + ' ' + BASE + 'L' + padL + ' ' + BASE + 'Z';
 
-    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'hist-svg' });
-
-    // gridlines
-    var steps = 4;
-    for (var i = 0; i <= steps; i++) {
-      var t = tMin + (i / steps) * (tMax - tMin);
-      var y = scaleY(t);
-      svg.appendChild(svgEl('line', { x1: padL, x2: W, y1: y, y2: y, class: 'hist-grid-line' }));
-      var lbl = svgEl('text', { x: 2, y: y + 4, class: 'hist-axis-label' });
-      lbl.textContent = Math.round(t) + '°';
-      svg.appendChild(lbl);
+    var svg = '<defs><path id="hm-r" d="' + path('tmax') + '"/><clipPath id="hm-c"><path d="' + area + '"/></clipPath></defs>';
+    var step = tMax - tMin > 30 ? 10 : 5;
+    for (var t = tMin; t <= tMax; t += step) {
+      svg += '<line class="hist-grid-line" x1="' + padL + '" x2="' + W + '" y1="' + y(t) + '" y2="' + y(t) + '"/>' +
+        '<text class="hist-axis-label" x="' + (padL - 5) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + t + '°</text>';
     }
+    svg += '<path class="land" d="' + area + '"/><g clip-path="url(#hm-c)">';
+    for (var k = 1; k <= 12; k++) svg += '<use class="contour" href="#hm-r" y="' + k * 14 + '"/>';
+    svg += '</g><use class="ridge" href="#hm-r"/><path class="ridge wet" d="' + path('tmin') + '"/><path class="hist-avg-line" d="' + path('tavg') + '"/>';
 
-    var labelStep = wide ? Math.ceil(months.length / 14) : 1;
-    months.forEach(function (m, idx) {
-      var x = padL + idx * barW;
-      var yMax = scaleY(m.tmax), yMin = scaleY(m.tmin), yAvg = scaleY(m.tavg);
-      svg.appendChild(svgEl('line', {
-        x1: x + barW / 2, x2: x + barW / 2, y1: yMax, y2: yMin, class: 'hist-range-line',
-      }));
-      svg.appendChild(svgEl('circle', { cx: x + barW / 2, cy: yAvg, r: 3, class: 'hist-avg-dot' }));
-      if (idx % labelStep === 0) {
-        var xlbl = svgEl('text', { x: x + barW / 2, y: H - 8, class: 'hist-axis-label', 'text-anchor': 'middle' });
-        xlbl.textContent = m.label;
-        svg.appendChild(xlbl);
+    var labelStep = Math.max(1, Math.ceil(28 / barW));
+    months.forEach(function (m, i) {
+      var tip = m.label + ': ↑' + m.tmax.toFixed(1) + '° · media ' + m.tavg.toFixed(1) + '° · ↓' + m.tmin.toFixed(1) + '°';
+      var g = '<g class="hist-col" data-tip="' + tip + '"><rect class="hist-col-hit" x="' + (padL + i * barW) + '" y="4" width="' + barW + '" height="' + (H - 4) + '"/>';
+      g += '<circle class="hist-avg-dot" cx="' + x(i) + '" cy="' + y(m.tavg) + '" r="2.5"/>';
+      if (barW >= 26) {
+        g += '<text class="hist-bar-value" x="' + x(i) + '" y="' + (y(m.tmax) - 8) + '" text-anchor="middle">' + Math.round(m.tmax) + '°</text>' +
+          '<text class="hist-bar-value wet" x="' + x(i) + '" y="' + (y(m.tmin) + 16) + '" text-anchor="middle">' + Math.round(m.tmin) + '°</text>';
       }
-
-      var hit = svgEl('rect', {
-        x: x, y: padT, width: barW, height: H - padB - padT,
-        fill: 'transparent', class: 'hist-hit-area',
-      });
-      attachTooltip(hit, m.label + ': ↑' + m.tmax.toFixed(1) + '° · media ' + m.tavg.toFixed(1) + '° · ↓' + m.tmin.toFixed(1) + '°');
-      svg.appendChild(hit);
+      if (i % labelStep === 0) g += '<text class="hist-axis-label" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + m.label + '</text>';
+      svg += g + '</g>';
     });
 
-    wrap.innerHTML = '';
-    wrap.appendChild(svg);
+    wrap.innerHTML = '<svg class="hist-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + svg + '</svg>';
+    selectable(wrap);
   }
 
   function renderMonthlyTempChart(months) {
@@ -190,8 +194,14 @@
     }
 
     select.onchange = render;
+    section.hidden = false; // antes de dibujar: hace falta conocer el ancho
     render();
-    section.hidden = false;
+    var lastWidth = window.innerWidth;
+    window.addEventListener('resize', function () {
+      if (window.innerWidth === lastWidth || !lastMonthly) return;
+      lastWidth = window.innerWidth;
+      drawMonthlyTempSvg(lastMonthly[0], lastMonthly[1]);
+    });
   }
 
   // La estación solo tiene registro de lluvia desde esta fecha; antes los
@@ -205,9 +215,8 @@
   // items: [{ axis, tip, rain }] · rain = null si no hay datos
   function drawRainSvg(items, minBarW) {
     var wrap = document.getElementById('hist-rain-chart');
-    var style = getComputedStyle(wrap);
-    var avail = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    var padL = 48, padB = 28, padT = 24, H = 250;
+    var avail = innerWidthOf(wrap);
+    var padL = 44, padB = 28, padT = 24, H = 250;
     // El SVG se dibuja a tamaño real (1 unidad = 1 px) para que el texto no encoja
     var W = Math.floor(Math.max(avail, padL + items.length * minBarW, 280));
     var rMax = Math.max.apply(null, items.map(function (it) { return it.rain || 0; })) || 1;
@@ -228,12 +237,12 @@
     }
 
     // Etiquetas del eje X: una de cada N si no caben todas
-    var labelStep = Math.max(1, Math.ceil((items[0].axis.length > 3 ? 48 : 26) / barW));
+    var labelStep = Math.max(1, Math.ceil((items[0].axis.length > 3 ? 48 : items[0].axis.length > 2 ? 23 : 18) / barW));
     items.forEach(function (it, idx) {
       var x = padL + idx * barW;
       var cx = x + barW / 2;
-      var g = svgEl('g', { class: 'hist-rain-col' });
-      g.appendChild(svgEl('rect', { x: x, y: padT, width: barW, height: H - padT, class: 'hist-rain-hit' }));
+      var g = svgEl('g', { class: 'hist-col' });
+      g.appendChild(svgEl('rect', { x: x, y: padT, width: barW, height: H - padT, class: 'hist-col-hit' }));
       if (it.rain > 0) {
         var y = scaleY(it.rain);
         g.appendChild(svgEl('rect', { x: x + gap / 2, y: y, width: barW - gap, height: (H - padB) - y, rx: 2, class: 'hist-rain-bar' }));
@@ -249,12 +258,16 @@
         xlbl.textContent = it.axis;
         g.appendChild(xlbl);
       }
-      attachTooltip(g, it.tip + ': ' + (it.rain == null ? 'sin datos' : fmtMm(it.rain)));
+      setTip(g, it.tip + ': ' + (it.rain == null ? 'sin datos' : fmtMm(it.rain)));
       svg.appendChild(g);
     });
 
     wrap.innerHTML = '';
     wrap.appendChild(svg);
+    // Por defecto, la última barra con lluvia
+    var cols = svg.querySelectorAll('.hist-col'), wet = null;
+    items.forEach(function (it, i) { if (it.rain > 0) wet = cols[i]; });
+    selectable(wrap, wet);
   }
 
   function renderRainChart(months) {
@@ -300,7 +313,7 @@
       var current = ++request;
       var year = yearSel.value;
       if (year === 'all') {
-        draw('registrado', months.map(function (m) { return { axis: m.label, tip: m.label, rain: m.rain }; }), 34);
+        draw('registrado', months.map(function (m) { return { axis: m.label, tip: m.label, rain: m.rain }; }), 6);
         return;
       }
       if (monthSel.value === 'all') {
@@ -308,7 +321,7 @@
         yearMonths().forEach(function (m) { byMonth[monthNum(m)] = m.rain; });
         draw(year, MONTH_NAMES.map(function (name, i) {
           return { axis: name, tip: name + ' ' + year, rain: byMonth[i + 1] == null ? null : byMonth[i + 1] };
-        }), 30);
+        }), 20);
         return;
       }
       var month = parseInt(monthSel.value, 10);
@@ -323,7 +336,7 @@
           var date = prefix + '-' + (day < 10 ? '0' : '') + day;
           items.push({ axis: String(day), tip: fmtDate(date), rain: date < RAIN_SINCE || byDate[date] == null ? null : byDate[date] });
         }
-        draw(MONTH_NAMES[month - 1] + ' ' + year, items, 24);
+        draw(MONTH_NAMES[month - 1] + ' ' + year, items, 7);
       }).catch(function () {
         if (current !== request) return;
         last = null;
@@ -541,12 +554,14 @@
         });
         var minTxt = d && d.tmin != null ? ' · ↓' + d.tmin.toFixed(1) + '°' : '';
         var tipText = d ? (fmtDate(d.date) + ': ↑' + d.tmax.toFixed(1) + '°' + minTxt + (isHeatwave ? ' · 🔥 ola de calor' : '')) : fmtDate(dateStr);
-        attachTooltip(rect, tipText);
+        setTip(rect, tipText);
+        if (dateStr === todayLocalStr()) rect.setAttribute('data-today', '');
         svg.appendChild(rect);
       }
 
       wrap.innerHTML = '';
       wrap.appendChild(svg);
+      selectable(wrap, svg.querySelector('[data-today]'));
     }).catch(function () {
       wrap.innerHTML = '<p class="inc-empty">No se han podido cargar los datos de ' + year + '.</p>';
     });

@@ -4,7 +4,7 @@
 }
 
 .hist-back a {
-  color: var(--accent-light);
+  color: var(--text);
   text-decoration: none;
   font-size: 0.9rem;
 }
@@ -14,27 +14,24 @@
 }
 
 .hist-section {
-  margin-bottom: 2.5rem;
-}
-
-.hist-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--accent-light);
-  margin-bottom: 1rem;
+  margin-bottom: 34px;
 }
 
 .hist-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 6px;
 }
 
 .hist-title-row .hist-title {
-  margin-bottom: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
 }
 
 .hist-year-select {
@@ -85,8 +82,8 @@
   font-weight: 600;
 }
 
-.hist-otd-max { color: #e08a3c; }
-.hist-otd-min { color: #4a9fd8; }
+.hist-otd-max { color: var(--hot); }
+.hist-otd-min { color: var(--wet); }
 
 .hist-otd-extra {
   font-size: 0.75rem;
@@ -104,37 +101,23 @@
 }
 
 .hist-svg {
-  width: 100%;
-  min-width: 320px;
-  height: 220px;
   display: block;
 }
 
 .hist-grid-line {
-  stroke: var(--border);
+  stroke: var(--grid);
   stroke-width: 1;
 }
 
 .hist-axis-label {
   fill: var(--text-muted);
   font-size: 9px;
-  font-family: var(--font);
-}
-
-.hist-range-line {
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
-
-.hist-avg-dot {
-  fill: var(--accent-light);
+  font-family: var(--mono);
 }
 
 .hist-rain-bar {
-  fill: #4a9fd8;
-  opacity: 0.75;
+  fill: var(--wet);
+  opacity: 0.85;
 }
 
 .hist-bar-value {
@@ -149,30 +132,6 @@
   gap: 0.5rem;
 }
 
-.hist-rain-svg {
-  height: 250px;
-  min-width: 0;
-}
-
-.hist-rain-svg .hist-axis-label {
-  font-size: 11px;
-}
-
-.hist-rain-hit {
-  fill: transparent;
-}
-
-.hist-rain-col {
-  cursor: pointer;
-}
-
-.hist-rain-col:hover .hist-rain-hit {
-  fill: var(--border);
-}
-
-.hist-rain-col:hover .hist-rain-bar {
-  opacity: 1;
-}
 
 .hist-heatmap-subtitle {
   font-size: 0.8rem;
@@ -182,6 +141,8 @@
 }
 
 .hist-heatmap-svg {
+  width: 100%;
+  min-width: 320px;
   height: auto;
   min-height: 60px;
 }
@@ -190,8 +151,7 @@
   min-height: 120px;
 }
 
-.hist-heatmap-cell,
-.hist-hit-area {
+.hist-heatmap-cell {
   cursor: pointer;
 }
 
@@ -200,24 +160,18 @@
   stroke-width: 1.5;
 }
 
-.hist-tooltip {
-  position: fixed;
-  z-index: 1000;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.35rem 0.6rem;
-  font-family: var(--font);
-  font-size: 0.8rem;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(2px);
-  transition: opacity 0.06s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
+/* Cajas de filete fino, como en la portada */
+.hist-chart-wrap, .hist-otd-card, .hist-year-select { border: 1px solid var(--ink); border-radius: 2px; box-shadow: none; }
+.hist-year-select, .hist-otd-year, .hist-heatmap-subtitle, .hist-bar-value { font-family: var(--mono); }
+.hist-bar-value { font-size: 11px; }
 
-.hist-tooltip.visible {
-  opacity: 1;
-}
+/* Selección y perfil mensual */
+.hist-chart-wrap { touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.hist-chart-wrap.can-scroll { touch-action: pan-x pan-y; }
+.hist-col-hit { fill: transparent; }
+.hist-col.on .hist-col-hit { fill: var(--ink); fill-opacity: .1; stroke: var(--ink); }
+.hist-heatmap-cell.on { stroke: var(--ink); stroke-width: 2.5; }
+.hist-avg-line { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.hist-bar-value.wet { fill: var(--wet); }
+.hist-svg use.ridge { fill: none; }
+.hist-avg-dot { fill: var(--ink); }
