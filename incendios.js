@@ -2,7 +2,8 @@
   'use strict';
 
   var THEME_KEY = 'meteo-theme';
-  if (localStorage.getItem(THEME_KEY) === 'light') {
+  var savedTheme = localStorage.getItem(THEME_KEY);
+  if (savedTheme === 'light' || (!savedTheme && matchMedia('(prefers-color-scheme: light)').matches)) {
     document.body.classList.add('theme-light');
   }
 
@@ -21,6 +22,9 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+
+  // Los enlaces vienen de incendios.json (lo escribe un agente): solo http(s)
+  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
 
   function fetchIncendios() {
     return fetch('incendios.json').then(function (r) { return r.json(); });
@@ -310,7 +314,7 @@
       }).addTo(markersLayer);
       var html = '<div class="inc-popup-title">' + escapeHtml(item.title) + '</div>' +
         '<div class="inc-popup-meta">' + escapeHtml(item.location || '') + ' · ' + fmtDate(item.date) + '</div>' +
-        (item.url ? '<p><a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">Leer noticia &rarr;</a></p>' : '');
+        (safeUrl(item.url) ? '<p><a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">Leer noticia &rarr;</a></p>' : '');
       marker.bindPopup(html);
     });
     if (pts.length) {
@@ -329,7 +333,8 @@
     }
     var sorted = items.slice().sort(function (a, b) { return b.date < a.date ? -1 : 1; });
     el.innerHTML = sorted.map(function (item) {
-      return '<a class="news-chip" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">' +
+      var link = safeUrl(item.url);
+      return (link ? '<a class="news-chip" href="' + escapeHtml(link) + '" target="_blank" rel="noopener">' : '<div class="news-chip">') +
         '<div class="news-chip-meta">' +
         '<span class="news-chip-source">' + escapeHtml(item.source || '') + '</span>' +
         '<span class="news-chip-date">' + fmtDate(item.date) + (item.location ? ' · ' + escapeHtml(item.location) : '') + '</span>' +
@@ -337,7 +342,7 @@
         '<div class="news-chip-title">' + escapeHtml(item.title) + '</div>' +
         (item.summary ? '<div class="news-chip-summary">' + escapeHtml(item.summary) + '</div>' : '') +
         '<span class="news-chip-arrow">&#8599;</span>' +
-        '</a>';
+        (link ? '</a>' : '</div>');
     }).join('');
   }
 

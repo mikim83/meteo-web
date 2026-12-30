@@ -1,6 +1,6 @@
 # Meteo Cerdanyola del Vallès
 
-> Estación meteorológica personal (Davis Vantage Vue) en Cerdanyola del Vallès, Barcelona (lat 41.4911, lon 2.1401). Publica datos en tiempo real, histórico propio desde 2023, noticias meteorológicas y seguimiento de incendios en Cataluña. Los datos son abiertos y se pueden leer sin ejecutar JavaScript.
+> Estación meteorológica personal (Davis Vantage Vue) en Cerdanyola del Vallès, Barcelona (lat 41.4911, lon 2.1401). Publica datos en tiempo real, histórico propio desde 2023 y seguimiento de incendios en Cataluña. Los datos son abiertos y se pueden leer sin ejecutar JavaScript.
 
 Zona horaria: Europe/Madrid. Los valores numéricos usan punto decimal. Los datos en tiempo real se refrescan cada minuto.
 
@@ -16,7 +16,7 @@ Zona horaria: Europe/Madrid. Los valores numéricos usan punto decimal. Los dato
   - `pressure`: presión atmosférica, en mbar (hPa). `pressure_trend`: tendencia (Rising Rapidly, Rising Slowly, Steady, Falling Slowly, Falling Rapidly).
   - `rain_rate`: intensidad de lluvia actual, en mm/h. `rain_daily`: lluvia de hoy. `rain_24h`: últimas 24 h. `rain_month`: mes en curso. `rain_year`: año en curso. Todas en mm.
   - `max_temp_24h`, `min_temp_24h`: máxima y mínima exteriores de las últimas 24 h, en °C (números), con la hora en `max_temp_24h_time` y `min_temp_24h_time` (HH:MM).
-- [Página principal](https://meteo.dob-world.com/): la misma información con gráficos de las últimas 24 h, arco solar, fase lunar y pronóstico. Incluye un resumen en texto con los valores actuales.
+- [Página principal](https://meteo.dob-world.com/): la misma información con gráficos de las últimas 24 h, pronóstico, arco solar y fase lunar. Incluye un resumen en texto con los valores actuales.
 - [index.md](https://meteo.dob-world.com/index.md): la home en Markdown con los valores actuales. También se obtiene pidiendo `https://meteo.dob-world.com/` con la cabecera `Accept: text/markdown`.
 
 ## Histórico
@@ -35,10 +35,13 @@ Zona horaria: Europe/Madrid. Los valores numéricos usan punto decimal. Los dato
   - `sky` es un objeto `{code, emoji, label, night}`. `code` es un identificador neutro para elegir icono sin depender del emoji: `clear`, `mostly_clear`, `partly_cloudy`, `cloudy`, `overcast`, `fog`, `light_rain`, `rain`, `heavy_rain`, `thunder`, `snow` (o `unknown`). `label` está en castellano.
   - Los valores que no existen son `null`; nunca significan cero.
 
-## Noticias e incendios
+## Incendios
 
-- [news.json](https://meteo.dob-world.com/news.json): hasta 5 noticias meteorológicas recientes (título, url, fuente, fecha, resumen), actualizadas dos veces al día por un agente automático.
 - [incendios.html](https://meteo.dob-world.com/incendios.html) y [incendios.json](https://meteo.dob-world.com/incendios.json): incendios activos en Cataluña y noticias relacionadas.
+
+## Uso desde programas
+
+Los ficheros .json, .txt y .md son públicos, no piden clave y se pueden leer desde otros dominios (CORS abierto). Es una estación aficionada: cita la fuente y no presentes sus datos como oficiales.
 
 ## Otros
 

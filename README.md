@@ -9,7 +9,7 @@ Proyecto personal. Los datos de la estación son aficionados y no oficiales. Est
 - **Tiempo real:** lee la estación cada minuto y publica `index.json` y un CSV por día.
 - **Previsión:** combina AEMET, Météo-France AROME, ECMWF IFS, DWD ICON y Open-Meteo en `forecast.json` (cada 30 minutos). El esquema está en [`llms.txt`](llms.txt).
 - **Histórico:** agregados diarios por año y un fichero de texto anual con todas las lecturas.
-- **Web:** página principal con gráficos de 24 h, arco solar, fase lunar y previsión (pestañas «Próximas horas» y «7 días»), más las páginas de histórico e incendios.
+- **Web:** página principal con gráficos de 24 h, previsión (pestañas «Próximas horas» y «7 días»), arco solar y fase lunar, con la misma estética que [Calima](https://calima.dob-world.com), más las páginas de histórico e incendios.
 - **Agentes (Claude):** actualizan `news.json` (noticias), `incendios.json` y `heatwave_status.json` (ola de calor) dos veces al día.
 - **Envío a JDServer:** `index.json` se envía cada minuto a [meteocerdanyola.com](https://meteocerdanyola.com).
 - **Para IA y lectores sin JavaScript:** `llms.txt`, `robots.txt`, `sitemap.xml`, un resumen en texto dentro de `index.html` y `index.md` (nginx lo sirve con `Accept: text/markdown`).

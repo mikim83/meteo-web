@@ -42,99 +42,46 @@
     }
   }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261230b">
   <style>
-    :root {
-      --bg: #0f1419;
-      --surface: #1a2332;
-      --text: #e8edf4;
-      --text-muted: #8b9cb3;
-      --accent-light: #52c99d;
-      --border: rgba(255, 255, 255, 0.08);
-      --radius: 16px;
-      --font: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      min-height: 100vh;
-    }
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 1.5rem;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 2rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .header h1 { font-size: 1.25rem; font-weight: 600; }
-    .back {
-      color: var(--accent-light);
-      text-decoration: none;
-      font-size: 0.95rem;
-    }
-    .back:hover { text-decoration: underline; }
-    #content {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.5rem 2rem;
-    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 0 clamp(14px, 4vw, 36px) 32px; min-height: 100vh; background: var(--surface); border-inline: 3px double var(--ink); }
+    .wrap .header { justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; }
+    .back { color: var(--text); font-family: var(--mono); font-size: .8rem; }
     #content.loading { color: var(--text-muted); }
-    #content.error { color: #e8a0a0; }
-    #content h1 { font-size: 1.5rem; margin-bottom: 0.75rem; margin-top: 1.5rem; }
+    #content.error { color: var(--hot); }
+    #content h1 { font-size: 1.6rem; margin: 1.5rem 0 .75rem; }
     #content h1:first-child { margin-top: 0; }
-    #content h2 { font-size: 1.2rem; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--accent-light); }
-    #content h3 { font-size: 1.05rem; margin-top: 1rem; margin-bottom: 0.4rem; }
-    #content p { margin-bottom: 0.75rem; }
-    #content ul, #content ol { margin: 0.5rem 0 1rem 1.5rem; }
-    #content li { margin-bottom: 0.25rem; }
+    #content h2 { font-size: .95rem; text-transform: uppercase; letter-spacing: .16em; border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin: 34px 0 12px; }
+    #content h3 { font-size: 1.05rem; margin: 1rem 0 .4rem; }
+    #content p { margin-bottom: .75rem; }
+    #content ul, #content ol { margin: .5rem 0 1rem 1.5rem; }
+    #content li { margin-bottom: .25rem; }
     #content hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
-    #content code {
-      background: rgba(0,0,0,0.25);
-      padding: 0.15rem 0.4rem;
-      border-radius: 4px;
-      font-size: 0.9em;
-    }
-    #content pre {
-      background: rgba(0,0,0,0.3);
-      padding: 1rem;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 0.75rem 0;
-      font-size: 0.85rem;
-    }
+    #content code, #content pre { font-family: var(--mono); background: var(--bg); border-radius: 2px; font-size: .85em; }
+    #content code { padding: .1rem .35rem; }
+    #content pre { padding: 1rem; overflow-x: auto; margin: .75rem 0; }
     #content pre code { background: none; padding: 0; }
-    #content table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 0.75rem 0;
-      font-size: 0.9rem;
-    }
-    #content th, #content td {
-      border: 1px solid var(--border);
-      padding: 0.5rem 0.75rem;
-      text-align: left;
-    }
-    #content th { background: rgba(0,0,0,0.2); color: var(--accent-light); font-weight: 600; }
-    #content strong { font-weight: 600; }
-    #content a { color: var(--accent-light); text-decoration: none; }
-    #content a:hover { text-decoration: underline; }
+    #content table { display: block; overflow-x: auto; border-collapse: collapse; margin: .75rem 0; font-size: .9rem; }
+    #content th, #content td { border: 1px solid var(--border); padding: .5rem .75rem; text-align: left; }
+    #content th { font-family: var(--mono); font-size: .75rem; text-transform: uppercase; }
+    #content a { color: var(--accent-light); }
   </style>
+  <link rel="preload" href="fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Meteo">
+  <meta name="theme-color" content="#1e2d24">
+  <meta property="og:image" content="https://meteo.dob-world.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:site_name" content="Meteo Cerdanyola del Vallès">
+  <meta property="og:locale" content="es_ES">
 </head>
 <body>
+  <script>try { var t = localStorage.getItem('meteo-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.body.classList.add('theme-light'); } catch (e) {}</script>
   <div class="wrap">
     <header class="header">
       <h1>Instrucciones</h1>
@@ -142,7 +89,7 @@
     </header>
     <div id="content" class="loading">Cargando instrucciones…</div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="vendor/marked.js?v=20261230b"></script>
   <script>
     (function () {
       var content = document.getElementById('content');
