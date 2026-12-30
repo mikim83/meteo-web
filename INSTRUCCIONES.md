@@ -84,7 +84,7 @@ Se pueden leer sin clave y sin ejecutar JavaScript. La descripción completa de 
 | [`index.json`](index.json) | Última lectura de la estación |
 | [`avisos.json`](avisos.json) | Avisos oficiales de AEMET que afectan a Cerdanyola |
 | [`forecast.json`](forecast.json) | Pronóstico de 7 días, hora a hora y por día |
-| [`meteo_2026.txt`](meteo_2026.txt) | Todas las lecturas minuto a minuto del año (también `meteo_2023.txt`, `meteo_2024.txt` y `meteo_2025.txt`) |
+| `meteo_AAAA.txt`, por ejemplo [`meteo_2026.txt`](meteo_2026.txt) | Todas las lecturas minuto a minuto de un año, un fichero por año desde 2023 |
 | [`historico_meta.json`](historico_meta.json) y `historico_AAAA.json` | Récords, extremos y agregados diarios |
 | [`incendios.json`](incendios.json) | Incendios |
 | [`index.md`](index.md) | La página principal en Markdown (también con la cabecera `Accept: text/markdown`) |
