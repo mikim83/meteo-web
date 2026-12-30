@@ -12,6 +12,7 @@ De arriba abajo:
 
 - **Cabecera con el tiempo actual:** temperatura exterior (grande), temperatura interior y sensación térmica (solo cuando difiere al menos 2 °C), máxima y mínima de las últimas 24 horas con su hora, y la hora de la última lectura.
 - **Datos rápidos:** humedad exterior, viento (con dirección y racha), presión y su tendencia, punto de rocío, lluvia de hoy y lluvia del mes.
+- **Avisos oficiales de AEMET:** cuando hay un aviso amarillo, naranja o rojo que afecta a Cerdanyola (vigente o en los próximos 7 días) aparece una etiqueta arriba del todo; al pulsarla se ve el detalle y el enlace al aviso oficial. Las horas y los días afectados se marcan también en el pronóstico.
 - **Aviso de ola de calor:** aparece solo cuando AEMET o Meteocat la declaran para la zona.
 - **Últimas 24 horas:** ocho gráficos con la temperatura exterior, la humedad exterior, el viento, la dirección del viento (con flechas), la presión, la temperatura interior, la humedad interior y la lluvia acumulada. Al pasar el ratón, o arrastrar el dedo en el móvil, se ve encima de cada gráfica el valor de cada momento; el rayado marca las horas de noche. Las líneas muestran la media de cada 10 minutos, y el último punto es la lectura actual.
 - **Pronóstico:** con dos pestañas, ver el apartado 2.
@@ -69,6 +70,7 @@ En el calendario y en los dos gráficos, al tocar o arrastrar el dedo (o con el 
 |---|---|
 | Lectura de la estación (`index.json`) | Cada minuto |
 | Pronóstico (`forecast.json`) | Cada 30 minutos |
+| Avisos oficiales de AEMET (`avisos.json`) | Cada 10 minutos |
 | Incendios y aviso de ola de calor | Dos veces al día (un agente automático) |
 | Histórico agregado | Una vez al día, de madrugada |
 | Ficheros anuales (`meteo_AAAA.txt`) | Una vez al día |
@@ -80,6 +82,7 @@ Se pueden leer sin clave y sin ejecutar JavaScript. La descripción completa de 
 | Fichero | Contenido |
 |---|---|
 | [`index.json`](index.json) | Última lectura de la estación |
+| [`avisos.json`](avisos.json) | Avisos oficiales de AEMET que afectan a Cerdanyola |
 | [`forecast.json`](forecast.json) | Pronóstico de 7 días, hora a hora y por día |
 | [`meteo_2026.txt`](meteo_2026.txt) | Todas las lecturas minuto a minuto del año (también `meteo_2023.txt`, `meteo_2024.txt` y `meteo_2025.txt`) |
 | [`historico_meta.json`](historico_meta.json) y `historico_AAAA.json` | Récords, extremos y agregados diarios |

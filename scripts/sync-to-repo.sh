@@ -11,7 +11,7 @@ DST="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 WEB="index.html script-d3.js styles.css historico.html historico.css historico.js
      incendios.html incendios.css incendios.js instrucciones.html INSTRUCCIONES.md
      robots.txt sitemap.xml llms.txt favicon.svg apple-touch-icon.png og.png manifest.webmanifest icon-192.png icon-512.png icon-maskable.png package.json package-lock.json"
-SCRIPTS="fetch.py fetch_forecast.py aggregate.py export_yearly.py render_summary.py send_jdserver.py
+SCRIPTS="fetch.py fetch_forecast.py fetch_avisos.py aggregate.py export_yearly.py render_summary.py send_jdserver.py
          build.sh run_news_agent.sh run_heatwave_agent.sh run_incendios_agent.sh sync-to-repo.sh"
 
 mkdir -p "$DST/scripts/prompts"

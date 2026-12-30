@@ -994,3 +994,32 @@ body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg)
 .ring { fill: none; stroke: var(--grid); }
 .petal { fill: var(--ink); fill-opacity: .25; stroke: var(--ink); }
 .petal.on { fill: var(--hot); fill-opacity: .75; }
+
+/* ─── Avisos oficiales de AEMET, como en Calima ────────────────────────────── */
+.lv-yellow { --lv: #e3b100; --on: #1e2d24; }
+.lv-orange { --lv: #c4560c; --on: #fff; }
+.lv-red { --lv: #b3261e; --on: #fff; }
+.alert-line { margin: 14px 0 6px; }
+.alert-line[hidden] { display: none; }
+.alert-chip { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font: inherit; font-size: .9rem; text-align: left; color: var(--text); background: var(--paper); border: 2px solid var(--lv); border-left-width: 9px; border-radius: 2px; padding: 8px 12px; cursor: pointer; }
+.alert-chip small { font-family: var(--mono); font-size: .74rem; color: var(--text-muted); }
+.alerts { width: min(560px, 100%); max-width: 100%; max-height: 85vh; margin: auto auto 0; padding: 0; color: var(--text); background: var(--surface); border: 0; border-top: 3px double var(--ink); overflow-y: auto; }
+@media (min-width: 600px) { .alerts { margin: auto; border: 1px solid var(--ink); } }
+.alerts::backdrop { background: #0007; }
+.alerts > div { padding: 4px 18px 22px; }
+.alerts form { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.alerts h2 { flex: 1; margin: 14px 0 8px; font-size: 1.05rem; }
+.alerts form button { font: inherit; font-size: 1.1rem; background: none; border: 0; color: var(--text); padding: 8px; cursor: pointer; }
+.alerts article { border: 1px solid var(--ink); border-left: 9px solid var(--lv); background: var(--paper); padding: 10px 12px; margin-top: 10px; }
+.alerts h3 { font-size: 1rem; }
+.alerts article p { margin-top: 6px; font-size: .9rem; white-space: pre-line; }
+.alerts .advice { color: var(--text-muted); }
+.alerts article .when { font-family: var(--mono); font-size: .74rem; color: var(--text-muted); }
+.alerts a { color: inherit; }
+.alert-area { fill: var(--lv); fill-opacity: .14; }
+.alert-band { cursor: pointer; }
+.alert-band rect { fill: var(--lv); }
+.profile .alert-band text { fill: var(--on); font-weight: 700; }
+.alert-text { font-weight: 700; border-bottom: 3px solid var(--lv); }
+.week li.lv-yellow, .week li.lv-orange, .week li.lv-red { box-shadow: inset 5px 0 0 var(--lv); padding-left: 10px; }
+.week .alert-day { grid-column: 1 / -1; font-size: .72rem; }

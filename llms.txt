@@ -35,6 +35,10 @@ Zona horaria: Europe/Madrid. Los valores numéricos usan punto decimal. Los dato
   - `sky` es un objeto `{code, emoji, label, night}`. `code` es un identificador neutro para elegir icono sin depender del emoji: `clear`, `mostly_clear`, `partly_cloudy`, `cloudy`, `overcast`, `fog`, `light_rain`, `rain`, `heavy_rain`, `thunder`, `snow` (o `unknown`). `label` está en castellano.
   - Los valores que no existen son `null`; nunca significan cero.
 
+## Avisos oficiales
+
+- [avisos.json](https://meteo.dob-world.com/avisos.json): avisos de AEMET (Meteoalerta) que incluyen la estación, vigentes o en los próximos 7 días. Se consulta cada 10 minutos. Campos: `updated`, `source`, `url` (aviso oficial) y `warnings`, cada uno con `level` (`yellow`, `orange`, `red`), `kind`, `description`, `instruction`, `start` y `end` (ISO 8601). Una lista vacía significa que no hay avisos; si `updated` tiene más de 3 horas, el estado es desconocido.
+
 ## Incendios
 
 - [incendios.html](https://meteo.dob-world.com/incendios.html) y [incendios.json](https://meteo.dob-world.com/incendios.json): incendios activos en Cataluña y noticias relacionadas.
