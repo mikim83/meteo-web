@@ -51,6 +51,8 @@ El pronóstico se recalcula en el servidor cada 30 minutos.
 - **Rachas y días extremos:** ola de calor y racha de frío más largas, racha de lluvia, noches tropicales (mínima ≥ 20 °C), días de helada y días muy calurosos (máxima ≥ 35 °C).
 - **Calendario de temperaturas:** la máxima de cada día del año, con una escala de color.
 - **Temperatura mensual** (mínima, media y máxima) y **lluvia acumulada por mes**.
+
+En el calendario y en los dos gráficos, al tocar o arrastrar el dedo (o con el ratón o las flechas del teclado) se escribe encima el valor elegido.
 - **Resumen por año.**
 
 ## 4. Incendios en Catalunya
