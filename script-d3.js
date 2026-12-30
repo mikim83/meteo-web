@@ -446,24 +446,6 @@
 
   function fcHour(t) { return t.slice(11, 13) + 'h'; }
 
-  function fcDayName(date, i) {
-    if (i === 0) return 'Hoy';
-    if (i === 1) return 'Mañana';
-    return capitalize(new Date(date + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long' }));
-  }
-
-  function fcDayDate(date) {
-    return new Date(date + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-  }
-
-  // La dirección es "de dónde viene": la flecha apunta hacia donde sopla (+180°).
-  function fcArrow(deg) {
-    if (deg == null) return '';
-    return '<svg class="fc-arrow" viewBox="-8 -8 16 16" width="14" height="14" aria-hidden="true"><g transform="rotate(' + ((deg + 180) % 360) + ')">' +
-      '<line x1="0" y1="6" x2="0" y2="-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<polygon points="0,-7 -3.5,-2 3.5,-2" fill="currentColor"/></g></svg>';
-  }
-
   function fcSummaryText(s) {
     var parts = [];
     if (!s.rain || !s.rain.length) {
@@ -484,449 +466,187 @@
     return parts.join(' ');
   }
 
-  function fcStat(label, value, sub) {
-    return '<div class="fc-stat"><div class="fc-stat-label">' + label + '</div><div class="fc-stat-value">' + value +
-      '</div>' + (sub ? '<div class="fc-stat-sub">' + sub + '</div>' : '') + '</div>';
-  }
-
-  // Gráfico de las próximas 24 h: línea de temperatura y barras de lluvia (mm/h).
-  function renderSummaryChart(hours) {
-    var n = hours.length;
-    if (n < 2) return '';
-    var vbW = 720, vbH = 230, padL = 34, padR = 14, padT = 22, padB = 26;
-    var plotW = vbW - padL - padR, plotH = vbH - padT - padB, bottom = padT + plotH;
-    var temps = hours.map(function (h) { return h.temp; }).filter(function (v) { return v != null; });
-    if (!temps.length) return '';
-    var tMin = Math.floor(Math.min.apply(null, temps) - 1), tMax = Math.ceil(Math.max.apply(null, temps) + 1);
-    var toX = function (i) { return padL + (i / (n - 1)) * plotW; };
-    var toY = function (v) { return padT + (1 - (v - tMin) / ((tMax - tMin) || 1)) * plotH; };
-    var maxR = Math.max(2, Math.max.apply(null, hours.map(function (h) { return h.precip || 0; })));
-    var barW = Math.max(3, plotW / n * 0.62);
-    var svg = '<svg class="fc-chart" viewBox="0 0 ' + vbW + ' ' + vbH + '" role="img" aria-label="Temperatura y lluvia previstas en las próximas 24 horas">';
-    fcSum = { vbW: vbW, X: [], Y: [] };
-    hours.forEach(function (h, i) { fcSum.X.push(toX(i)); fcSum.Y.push(h.temp != null ? toY(h.temp) : null); });
-    var step = (tMax - tMin) <= 6 ? 1 : (tMax - tMin) <= 12 ? 2 : 5;
-    for (var t = Math.ceil(tMin / step) * step; t <= tMax; t += step) {
-      svg += '<line class="chart-grid-line" x1="' + padL + '" y1="' + toY(t) + '" x2="' + (vbW - padR) + '" y2="' + toY(t) + '"/>';
-      svg += '<text class="chart-axis-label" x="' + (padL - 6) + '" y="' + (toY(t) + 3.5) + '" text-anchor="end">' + t + '°</text>';
-    }
-    hours.forEach(function (h, i) {
-      var x = toX(i);
-      var mm = h.precip || 0;
-      if (mm > 0) {
-        var bh = Math.max(2, (mm / maxR) * plotH * 0.42);
-        svg += '<rect class="fc-bar" x="' + (x - barW / 2) + '" y="' + (bottom - bh) + '" width="' + barW + '" height="' + bh + '" rx="2"/>';
-        if (mm >= 0.3) svg += '<text class="fc-bar-label" x="' + x + '" y="' + (bottom - bh - 3) + '" text-anchor="middle">' + fcNum(mm, 1) + '</text>';
-      }
-      if (i % 3 === 0) {
-        svg += '<text class="chart-axis-label" x="' + x + '" y="' + (vbH - 8) + '" text-anchor="middle">' + fcHour(h.t) + '</text>';
-      }
-      if (i > 0 && h.t.slice(11, 13) === '00') {
-        svg += '<line class="chart-grid-line fc-daysep" x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + bottom + '"/>';
-      }
-    });
-    var path = '';
-    hours.forEach(function (h, i) {
-      if (h.temp == null) return;
-      path += (path ? ' L ' : 'M ') + toX(i) + ' ' + toY(h.temp);
-    });
-    if (path) svg += '<path class="chart-line" d="' + path + '" fill="none"/>';
-    hours.forEach(function (h, i) {
-      if (h.temp == null || i % 3 !== 0) return;
-      svg += '<circle class="chart-dot" cx="' + toX(i) + '" cy="' + toY(h.temp) + '" r="3"/>';
-      if (i > 0) svg += '<text class="fc-temp-label" x="' + toX(i) + '" y="' + (toY(h.temp) - 8) + '" text-anchor="middle">' + Math.round(h.temp) + '°</text>';
-    });
-    svg += fcHoverLayer(padT, bottom, vbH - 6);
-    var cw = plotW / (n - 1);
-    hours.forEach(function (h, i) {
-      svg += '<rect class="fc-mg-hit" data-i="' + i + '" x="' + (toX(i) - cw / 2).toFixed(1) + '" y="0" width="' + cw.toFixed(1) + '" height="' + vbH + '"/>';
-    });
-    return svg + '</svg>';
-  }
-
-  function renderSummary() {
-    var s = fcData.summary;
-    var hours = fcData.hours.slice(0, 24);
-    var now = s.now || {};
-    var sky = now.sky || {};
-    var html = '<div class="fc-lead"><div class="fc-lead-sky"><span class="fc-lead-emoji">' + fcEsc(sky.emoji) + '</span>' +
-      '<div><div class="fc-lead-temp">' + fcNum(now.temp, 1) + '<span>°C</span></div><div class="fc-lead-label">' + fcEsc(sky.label) + '</div></div></div>' +
-      '<p class="fc-lead-text">' + fcSummaryText(s) + '</p></div>';
-
-    html += '<div class="fc-stats">' +
-      fcStat('Sensación', fcNum(now.feels, 1) + '°') +
-      fcStat('Prob. de lluvia', fcNum(now.pop) + '%', 'máx. 24 h: ' + fcNum(s.pop_max) + '%') +
-      fcStat('Índice UV', fcNum(now.uv, 1), 'máx. hoy: ' + fcNum(s.uv_max_today, 1)) +
-      fcStat('Nubosidad', fcNum(now.cloud) + '%') +
-      fcStat('Isoterma 0 °C', now.freezing != null ? Math.round(now.freezing).toLocaleString('es-ES') + ' m' : '—') +
-      fcStat('Presión', fcNum(now.pressure) + ' hPa') +
-      fcStat('Sol', (s.sunrise || '—') + ' – ' + (s.sunset || '—'), 'orto – ocaso') +
-      '</div>';
-
-    html += '<div class="fc-chart-box"><div class="fc-chart-wrap">' + renderSummaryChart(hours) + '</div><div class="fc-tip" hidden></div></div>';
-
-    var row = function (label, cell) {
-      return '<tr><th scope="row">' + label + '</th>' + hours.map(function (h, i) {
-        return cell(h).replace('<td', '<td data-i="' + i + '"');
-      }).join('') + '</tr>';
-    };
-    html += '<div class="fc-table-wrap"><table class="fc-table"><thead><tr><th></th>' +
-      hours.map(function (h, i) { return '<th scope="col" data-i="' + i + '">' + fcHour(h.t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      row('', function (h) { return '<td class="fc-cell-emoji" title="' + fcEsc(h.sky.label) + '">' + fcEsc(h.sky.emoji) + '</td>'; }) +
-      row('Temp.', function (h) { return '<td class="fc-cell-temp">' + fcNum(h.temp) + '°</td>'; }) +
-      row('Lluvia (mm)', function (h) {
-        var mm = h.precip || 0;
-        var a = Math.min(0.55, mm / 3);
-        return '<td' + (mm > 0 ? ' class="fc-wet" style="background:rgba(80,160,255,' + a.toFixed(2) + ')"' : '') + '>' + (mm > 0 ? fcNum(mm, 1) : '–') + '</td>';
-      }) +
-      row('Prob. lluvia', function (h) { return '<td class="fc-muted">' + (h.pop != null ? fcNum(h.pop) + '%' : '–') + '</td>'; }) +
-      row('Viento (km/h)', function (h) { return '<td>' + fcArrow(h.wind_deg) + '<span>' + fcNum(h.wind) + '</span></td>'; }) +
-      row('Rachas', function (h) { return '<td class="fc-muted">' + fcNum(h.gust) + '</td>'; }) +
-      '</tbody></table></div>';
-    summaryEl.innerHTML = html;
-    var chartSvg = summaryEl.querySelector('.fc-chart');
-    var tableWrap = summaryEl.querySelector('.fc-table-wrap');
-    if (chartSvg) {
-      var api = fcBindHover('sum', summaryEl.querySelector('.fc-chart-box'), chartSvg, fcSum, hours, function (i, source) {
-        summaryEl.querySelectorAll('.fc-table [data-i].is-hl').forEach(function (c) { c.classList.remove('is-hl'); });
-        if (i == null) return;
-        summaryEl.querySelectorAll('.fc-table [data-i="' + i + '"]').forEach(function (c) { c.classList.add('is-hl'); });
-        if (source === 'chart') {
-          // desde el gráfico: la tabla se desplaza para mostrar la columna de esa hora
-          var cell = summaryEl.querySelector('.fc-table thead [data-i="' + i + '"]');
-          var fixed = summaryEl.querySelector('.fc-table tbody th');
-          if (cell) {
-            var cr = cell.getBoundingClientRect();
-            fcReveal(tableWrap, cr.left, cr.right, fixed ? fixed.getBoundingClientRect().width : 0);
-          }
-        }
-      }, [tableWrap]);
-      // desde la tabla: se ilumina la hora en el gráfico (y se desplaza si hace falta)
-      var cellHour = function (e) {
-        var c = e.target.closest ? e.target.closest('[data-i]') : null;
-        return c ? parseInt(c.getAttribute('data-i'), 10) : null;
-      };
-      var fromTable = function (e) {
-        var i = cellHour(e);
-        if (i == null) api.hide(); else api.activate(i);
-      };
-      tableWrap.addEventListener('pointermove', fromTable);
-      tableWrap.addEventListener('pointerdown', fromTable);
-      tableWrap.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') api.hide(); });
-    }
-  }
-
-  // ─── Meteograma de 7 días ────────────────────────────────────────────────────
-  // Iconos de línea (24×24, estilo Lucide). Cada icono es una lista de trazos
-  // independientes: no se pueden unir en un solo path porque algunos usan "m" relativo.
-  var FC_CLOUD = 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z';
-  var FC_CLOUD2 = 'M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242';
-  var FC_ICONS = {
-    sun: ['<circle cx="12" cy="12" r="4"/>', 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41'],
-    moon: ['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'],
-    cloud_sun: ['M12 2v2', 'm4.93 4.93 1.41 1.41', 'M20 12h2', 'm19.07 4.93-1.41 1.41', 'M15.947 12.65a4 4 0 0 0-5.925-4.128', 'M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z'],
-    cloud_moon: ['M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6Z', 'M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36'],
-    cloud: [FC_CLOUD],
-    fog: [FC_CLOUD2, 'M16 17H7', 'M17 21H9'],
-    drizzle: [FC_CLOUD2, 'M8 19v1', 'M8 14v1', 'M16 19v1', 'M16 14v1', 'M12 21v1', 'M12 16v1'],
-    rain: [FC_CLOUD2, 'M16 14v6', 'M8 14v6', 'M12 16v6'],
-    snow: [FC_CLOUD2, 'M8 15h.01', 'M8 19h.01', 'M12 17h.01', 'M12 21h.01', 'M16 15h.01', 'M16 19h.01'],
-    thunder: ['M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973', 'm13 12-3 5h4l-3 5']
+  // ─── Símbolos de cielo, al estilo de la leyenda de un mapa (los de Calima) ──
+  var FC_PATHS = {
+    clear: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    night: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z',
+    partly: 'M8 5.5a3 3 0 0 1 5 2M8 2v1.5M3 7h1.5M4.5 3.5l1 1M9 20h9a3 3 0 0 0 .3-5.98A4.5 4.5 0 0 0 9.7 14.5 2.8 2.8 0 0 0 9 20Z',
+    'partly-night': 'M11 8A4.5 4.5 0 0 1 6 2.5a4.5 4.5 0 1 0 1.5 8.8M9 20h9a3 3 0 0 0 .3-5.98A4.5 4.5 0 0 0 9.7 14.5 2.8 2.8 0 0 0 9 20Z',
+    cloud: 'M7 18h10a3.5 3.5 0 0 0 .4-6.98A5.5 5.5 0 0 0 6.8 12.1 3 3 0 0 0 7 18Z',
+    fog: 'M3 8h15M6 12h15M3 16h13M8 20h11',
+    drizzle: 'M7 14h10a3.5 3.5 0 0 0 .4-6.98A5.5 5.5 0 0 0 6.8 8.1 3 3 0 0 0 7 14ZM9 18v1M13 18v1M17 18v1',
+    rain: 'M7 14h10a3.5 3.5 0 0 0 .4-6.98A5.5 5.5 0 0 0 6.8 8.1 3 3 0 0 0 7 14ZM9 17l-1.5 4M13 17l-1.5 4M17 17l-1.5 4',
+    snow: 'M7 14h10a3.5 3.5 0 0 0 .4-6.98A5.5 5.5 0 0 0 6.8 8.1 3 3 0 0 0 7 14ZM8 18h.01M12 21h.01M16 18h.01M12 17h.01',
+    storm: 'M7 14h10a3.5 3.5 0 0 0 .4-6.98A5.5 5.5 0 0 0 6.8 8.1 3 3 0 0 0 7 14ZM13 15l-3 4h4l-3 4'
   };
+  var FC_NAMES = { clear: 'Despejado', night: 'Despejado', partly: 'Intervalos nubosos', 'partly-night': 'Intervalos nubosos', cloud: 'Nublado', fog: 'Niebla', drizzle: 'Lluvia débil', rain: 'Lluvia', snow: 'Nieve', storm: 'Tormenta' };
 
-  // Código neutro de cielo (forecast.json) -> icono y color
-  function fcIconFor(sky) {
+  // Código neutro de cielo (forecast.json) -> símbolo
+  function fcIconName(sky) {
     var night = !!sky.night;
     switch (sky.code) {
-      case 'clear': return night ? 'moon' : 'sun';
+      case 'clear': return night ? 'night' : 'clear';
       case 'mostly_clear':
-      case 'partly_cloudy': return night ? 'cloud_moon' : 'cloud_sun';
+      case 'partly_cloudy': return night ? 'partly-night' : 'partly';
       case 'fog': return 'fog';
       case 'light_rain': return 'drizzle';
       case 'rain':
       case 'heavy_rain': return 'rain';
-      case 'thunder': return 'thunder';
+      case 'thunder': return 'storm';
       case 'snow': return 'snow';
       default: return 'cloud';
     }
   }
 
-  function fcIconBody(name) {
-    var parts = FC_ICONS[name] || FC_ICONS.cloud;
-    return parts.map(function (d) { return d.charAt(0) === '<' ? d : '<path d="' + d + '"/>'; }).join('');
+  function fcIcon(name, size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + FC_PATHS[name] + '"/></svg>';
   }
 
-  function fcIconSvg(name, x, y, size) {
-    return '<svg class="fc-ic fc-ic--' + name + '" x="' + (x - size / 2) + '" y="' + (y - size / 2) + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + fcIconBody(name) + '</svg>';
+  function fcWhen(t, long) {
+    var day = new Date(t.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', { weekday: long ? 'long' : 'short' });
+    return day + ' ' + t.slice(11, 16);
   }
 
-  function fcIconHtml(name, size) {
-    return '<svg class="fc-ic fc-ic--' + name + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + fcIconBody(name) + '</svg>';
-  }
+  // ─── Próximas 48 horas como perfil topográfico: la temperatura es el relieve ──
+  function renderProfile() {
+    var hrs = fcData.hours.slice(0, 48).filter(function (h) { return h.temp != null; });
+    var n = hrs.length;
+    if (n < 2) return;
+    var STEP = 32, RELIEF = 160, TOP = 34, BASE = TOP + RELIEF, SKY = 26, PROB = 20, WIND = 44;
+    var anyRain = hrs.some(function (h) { return h.precip > 0; });
+    var RAIN = anyRain ? 56 : 8; // sin lluvia prevista, su franja desaparece
+    var W = n * STEP, H = BASE + SKY + PROB + RAIN + WIND + 22;
+    var PROBTOP = BASE + SKY, RAINTOP = PROBTOP + PROB, WINDTOP = RAINTOP + RAIN;
+    var temps = hrs.map(function (h) { return h.temp; });
+    var lo = Math.floor(Math.min.apply(null, temps) / 2) * 2 - 4, hi = Math.ceil(Math.max.apply(null, temps) / 2) * 2 + 1;
+    var rainMax = Math.max.apply(null, [4].concat(hrs.map(function (h) { return h.precip || 0; })));
+    var x = function (i) { return i * STEP + STEP / 2; };
+    var y = function (v) { return BASE - (v - lo) / (hi - lo) * RELIEF; };
+    var ridge = 'M0 ' + y(temps[0]).toFixed(1) + hrs.map(function (h, i) { return ' L' + x(i) + ' ' + y(h.temp).toFixed(1); }).join('') + ' L' + W + ' ' + y(temps[n - 1]).toFixed(1);
+    var area = ridge + ' L' + W + ' ' + BASE + ' L0 ' + BASE + ' Z';
 
-  // Curva suave que no sobrepasa los puntos (interpolación cúbica monótona)
-  function fcSmooth(pts) {
-    var n = pts.length, i;
-    if (n < 2) return '';
-    var dx = [], m = [], t = [];
-    for (i = 0; i < n - 1; i++) {
-      dx[i] = pts[i + 1][0] - pts[i][0];
-      m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i];
-    }
-    t[0] = m[0]; t[n - 1] = m[n - 2];
-    for (i = 1; i < n - 1; i++) t[i] = (m[i - 1] * m[i] <= 0) ? 0 : (m[i - 1] + m[i]) / 2;
-    for (i = 0; i < n - 1; i++) {
-      if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
-      var a = t[i] / m[i], b = t[i + 1] / m[i], s = a * a + b * b;
-      if (s > 9) { var k = 3 / Math.sqrt(s); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
-    }
-    var d = 'M ' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    for (i = 0; i < n - 1; i++) {
-      var h = dx[i] / 3;
-      d += ' C ' + (pts[i][0] + h).toFixed(1) + ' ' + (pts[i][1] + t[i] * h).toFixed(1) + ' ' +
-        (pts[i + 1][0] - h).toFixed(1) + ' ' + (pts[i + 1][1] - t[i + 1] * h).toFixed(1) + ' ' +
-        pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
-    }
-    return d;
-  }
+    var levels = [], step = hi - lo > 16 ? 4 : 2;
+    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) levels.push(v);
+    var axis = levels.map(function (l) { return '<text x="26" y="' + (y(l) + 4) + '">' + l + '°</text>'; }).join('') +
+      '<text class="wet unit" x="26" y="' + (PROBTOP + 15) + '">%</text>' +
+      (anyRain ? '<text class="wet unit" x="26" y="' + (RAINTOP + 14) + '">mm</text>' : '') +
+      '<text class="unit" x="28" y="' + (WINDTOP + 36) + '">km/h</text>';
 
-  var fcMg = null; // geometría del último meteograma (posiciones en unidades del viewBox)
-  var fcSum = null; // ídem para el gráfico de las próximas horas
-
-  function fcTipHtml(h) {
-    var d = new Date(h.t.slice(0, 10) + 'T12:00:00');
-    var when = capitalize(d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })) + ' · ' + fcHour(h.t);
-    // `extra`: filas que se ocultan en la versión compacta (pantallas estrechas)
-    var row = function (label, value, extra) {
-      var c = extra ? ' class="fc-tip-x"' : '';
-      return '<span' + c + '>' + label + '</span><strong' + c + '>' + value + '</strong>';
-    };
-    return '<div class="fc-tip-head">' + fcEsc(when) + '</div>' +
-      '<div class="fc-tip-sky">' + fcIconHtml(fcIconFor(h.sky), 22) + '<span>' + fcEsc(h.sky.label) + '</span></div>' +
-      '<div class="fc-tip-grid">' +
-      row('<span class="fc-tip-full">Temperatura</span><i class="fc-tip-abbr">Temp.</i>', fcNum(h.temp, 1) + '°<em>sens. ' + fcNum(h.feels, 1) + '°</em>') +
-      row('Lluvia', fcNum(h.precip, 1) + ' mm<em>prob. ' + fcNum(h.pop) + '%</em>') +
-      (h.pop_storm ? row('Tormenta', 'prob. ' + fcNum(h.pop_storm) + '%') : '') +
-      row('Viento', fcArrow(h.wind_deg) + fcNum(h.wind) + ' km/h' + (h.wind_dir ? ' ' + fcEsc(h.wind_dir) : '') + '<em>rachas ' + fcNum(h.gust) + '</em>') +
-      row('Humedad', fcNum(h.hum) + '%', true) +
-      row('Nubosidad', fcNum(h.cloud) + '%', true) +
-      row('Índice UV', fcNum(h.uv, 1), true) +
-      row('Presión', fcNum(h.pressure) + ' hPa', true) +
-      '</div>';
-  }
-
-  function fcMeteogramSvg() {
-    var hrs = fcData.hours, n = hrs.length;
-    var vbW = 1400, vbH = 400, padL = 46, padR = 54, padT = 66, padB = 32;
-    var plotW = vbW - padL - padR, plotH = vbH - padT - padB, bottom = padT + plotH;
-    var temps = hrs.map(function (h) { return h.temp; }).filter(function (v) { return v != null; });
-    var tLo = Math.floor((Math.min.apply(null, temps) - 2) / 5) * 5, tHi = Math.ceil((Math.max.apply(null, temps) + 3) / 5) * 5;
-    var maxP = Math.max.apply(null, hrs.map(function (h) { return h.precip || 0; }));
-    var rStep = maxP <= 4 ? 1 : maxP <= 8 ? 2 : maxP <= 16 ? 4 : 5;
-    var rMax = Math.max(rStep * 3, Math.ceil(maxP / rStep) * rStep);
-    var X = function (i) { return padL + (i / (n - 1)) * plotW; };
-    var YT = function (v) { return padT + (1 - (v - tLo) / (tHi - tLo)) * plotH; };
-    var YR = function (v) { return bottom - (v / rMax) * plotH; };
-    var svg = '<svg class="fc-mg-svg" viewBox="0 0 ' + vbW + ' ' + vbH + '" role="img" aria-label="Meteograma de 7 días: temperatura, lluvia y estado del cielo">';
-
-    // ejes y rejilla
-    for (var t = tLo; t <= tHi; t += 5) {
-      svg += '<line class="chart-grid-line" x1="' + padL + '" y1="' + YT(t) + '" x2="' + (vbW - padR) + '" y2="' + YT(t) + '"/>';
-      svg += '<text class="chart-axis-label fc-mg-axis-t" x="' + (padL - 7) + '" y="' + (YT(t) + 3.5) + '" text-anchor="end">' + t + '°</text>';
-    }
-    for (var r = 0; r <= rMax; r += rStep) {
-      svg += '<text class="chart-axis-label fc-mg-axis-r" x="' + (vbW - padR + 7) + '" y="' + (YR(r) + 3.5) + '" text-anchor="start">' + r + ' mm</text>';
-    }
-    svg += '<line class="fc-mg-axis-line fc-mg-axis-line--t" x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + bottom + '"/>';
-    svg += '<line class="fc-mg-axis-line fc-mg-axis-line--r" x1="' + (vbW - padR) + '" y1="' + padT + '" x2="' + (vbW - padR) + '" y2="' + bottom + '"/>';
-    svg += '<line class="fc-mg-axis-line" x1="' + padL + '" y1="' + bottom + '" x2="' + (vbW - padR) + '" y2="' + bottom + '"/>';
-
-    // días: separadores a medianoche y cabecera (nombre y máx/mín)
-    var starts = [0];
-    hrs.forEach(function (h, i) { if (i > 0 && h.t.slice(11, 13) === '00') starts.push(i); });
-    starts.forEach(function (i0, k) {
-      var i1 = k + 1 < starts.length ? starts[k + 1] : n - 1;
-      if (k > 0) svg += '<line class="fc-mg-daysep" x1="' + X(i0) + '" y1="' + (padT - 40) + '" x2="' + X(i0) + '" y2="' + bottom + '"/>';
-      var width = X(i1) - X(i0);
-      if (width < 70) return;
-      var date = hrs[i0].t.slice(0, 10);
-      var day = fcData.days.filter(function (d) { return d.date === date; })[0];
-      var name = k === 0 ? 'Hoy' : (k === 1 ? 'Mañana' : capitalize(new Date(date + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' })));
-      var cx = X(i0) + width / 2;
-      svg += '<text class="fc-mg-day" x="' + cx + '" y="' + (padT - 40) + '" text-anchor="middle" dy="12">' + fcEsc(name) + '</text>';
-      if (day && day.tmax != null && day.tmin != null && width > 110) {
-        svg += '<text class="fc-mg-daytemps" x="' + cx + '" y="' + (padT - 40) + '" text-anchor="middle" dy="27"><tspan class="fc-mg-tmax">' + Math.round(day.tmax) + '°</tspan> / <tspan class="fc-mg-tmin">' + Math.round(day.tmin) + '°</tspan></text>';
-      }
-    });
-
-    // barras de lluvia (mm por hora, eje derecho)
-    var bw = Math.max(2, plotW / n * 0.78);
+    var svg = '<defs><clipPath id="fc-terrain"><path d="' + area + '"/></clipPath>' +
+      '<pattern id="fc-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>';
     hrs.forEach(function (h, i) {
-      var mm = h.precip || 0;
-      if (mm <= 0) return;
-      svg += '<rect class="fc-mg-bar" x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + YR(mm).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1.5, bottom - YR(mm)).toFixed(1) + '" rx="1"/>';
+      if (!h.is_day) svg += '<rect x="' + i * STEP + '" y="' + (TOP - 14) + '" width="' + (STEP + 0.5) + '" height="' + (BASE - TOP + 14) + '" fill="url(#fc-hatch)"/>';
     });
-
-    fcMg = { vbW: vbW, X: [], Y: [] };
-    hrs.forEach(function (h, i) { fcMg.X.push(X(i)); fcMg.Y.push(h.temp != null ? YT(h.temp) : null); });
-
-    // curva de temperatura
-    var pts = [];
-    hrs.forEach(function (h, i) { if (h.temp != null) pts.push([X(i), YT(h.temp)]); });
-    svg += '<path class="fc-mg-line" d="' + fcSmooth(pts) + '" fill="none"/>';
-
-    // etiquetas de hora e iconos (cada 6 h y en la primera hora)
-    var lastIcon = -99;
+    levels.forEach(function (l) { svg += '<line class="grid" x1="0" x2="' + W + '" y1="' + y(l) + '" y2="' + y(l) + '"/>'; });
+    svg += '<path class="land" d="' + area + '"/><g clip-path="url(#fc-terrain)">';
+    for (var k = 1; k <= 12; k++) svg += '<path class="contour" d="' + ridge + '" transform="translate(0 ' + k * 14 + ')"/>';
+    svg += '</g><rect class="column" x="0" y="' + (TOP - 14) + '" width="' + STEP + '" height="' + (H - TOP + 14) + '"/>';
+    for (var i = 1; i < n; i++) svg += '<line class="hourline" x1="' + i * STEP + '" x2="' + i * STEP + '" y1="' + (TOP - 14) + '" y2="' + H + '"/>';
+    svg += '<path class="ridge" d="' + ridge + '"/>';
     hrs.forEach(function (h, i) {
-      var hh = parseInt(h.t.slice(11, 13), 10);
-      var tick = hh % 6 === 0;
-      if (tick || i === 0) {
-        svg += '<text class="chart-axis-label" x="' + X(i) + '" y="' + (vbH - 10) + '" text-anchor="middle">' + hh + 'h</text>';
-        if (h.temp != null && (tick || i - lastIcon >= 3) && i - lastIcon >= 3) {
-          svg += fcIconSvg(fcIconFor(h.sky), X(i), Math.max(padT - 6, YT(h.temp) - 24), 26);
-          lastIcon = i;
-        }
+      var cx = x(i), mm = h.precip || 0;
+      if (h.t.slice(11, 13) === '00') {
+        var day = new Date(h.t.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
+        svg += '<line class="daybreak" x1="' + i * STEP + '" x2="' + i * STEP + '" y1="8" y2="' + H + '"/><text class="dayname" x="' + (i * STEP + 5) + '" y="12">' + fcEsc(day) + '</text>';
       }
+      var name = fcIconName({ code: h.sky.code, night: !h.is_day });
+      svg += '<g class="skyicon" transform="translate(' + (cx - 11) + ' ' + (BASE + 3) + ')"><title>' + fcEsc(h.sky.label) + '</title>' + fcIcon(name, 22) + '</g>';
+      if (h.pop != null) svg += '<text class="prob' + (h.pop > 0 ? '' : ' none') + '" x="' + cx + '" y="' + (PROBTOP + 15) + '">' + fcNum(h.pop) + '%</text>';
+      if (mm > 0) {
+        var rh = mm / rainMax * (RAIN - 22);
+        svg += '<rect class="drop" x="' + (cx - 8) + '" y="' + (RAINTOP + 1) + '" width="16" height="' + Math.max(2, rh) + '"/><text class="mm" x="' + cx + '" y="' + (RAINTOP + rh + 14) + '">' + fcNum(mm, 1) + '</text>';
+      }
+      svg += '<text class="temp" x="' + cx + '" y="' + (y(h.temp) - 10) + '">' + fcNum(h.temp) + '°</text>';
+      if (h.wind_deg != null) svg += '<path class="arrow" d="M0 -8 L0 8 M-4 3 L0 8 L4 3" transform="translate(' + cx + ' ' + (WINDTOP + 14) + ') rotate(' + h.wind_deg + ')"/>';
+      svg += '<text class="mm" x="' + cx + '" y="' + (WINDTOP + 36) + '">' + fcNum(h.wind) + '</text>';
+      svg += '<text class="hour" data-i="' + i + '" x="' + cx + '" y="' + (H - 4) + '">' + fcHour(h.t) + '</text>';
+    });
+    svg += '<circle class="marker" r="4.5"/>';
+
+    // La leyenda solo explica los símbolos que aparecen
+    var seen = [];
+    hrs.forEach(function (h) {
+      var label = FC_NAMES[fcIconName(h.sky)], name = fcIconName({ code: h.sky.code, night: !h.is_day });
+      var item = seen.filter(function (s) { return s.label === label; })[0];
+      if (!item) seen.push(item = { label: label, icons: [] });
+      if (item.icons.indexOf(name) < 0) item.icons.push(name);
     });
 
-    // guía vertical, punto, etiqueta de hora y zonas sensibles (una por hora)
-    svg += fcHoverLayer(padT, bottom, vbH - 9);
-    fcMg.pillY = vbH - 9;
-    var cw = plotW / n;
-    hrs.forEach(function (h, i) {
-      svg += '<rect class="fc-mg-hit" data-i="' + i + '" x="' + (X(i) - cw / 2).toFixed(1) + '" y="0" width="' + cw.toFixed(1) + '" height="' + vbH + '"/>';
+    // La misma información en tabla, para lectores de pantalla
+    var table = '<table><caption>Pronóstico hora a hora</caption><thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Cielo</th><th scope="col">Lluvia</th><th scope="col">Probabilidad</th><th scope="col">Viento</th></tr></thead><tbody>' +
+      hrs.map(function (h) {
+        return '<tr><th scope="row">' + fcWhen(h.t, true) + '</th><td>' + fcNum(h.temp) + ' grados</td><td>' + fcEsc(h.sky.label) + '</td><td>' + fcNum(h.precip || 0, 1) + ' mm</td><td>' + fcNum(h.pop || 0) + ' %</td><td>' + fcEsc(h.wind_dir || '') + ' ' + fcNum(h.wind) + ' km/h</td></tr>';
+      }).join('') + '</tbody></table>';
+
+    summaryEl.innerHTML =
+      '<p class="fc-text">' + fcSummaryText(fcData.summary) + '</p>' +
+      '<p class="readout"></p>' +
+      '<div class="profile"><div class="chart">' +
+        '<svg class="axis" width="30" height="' + H + '" aria-hidden="true">' + axis + '</svg>' +
+        '<div class="scroll" tabindex="0" role="slider" aria-label="Hora del pronóstico" aria-valuemin="0" aria-valuemax="' + (n - 1) + '">' +
+          '<svg class="plot" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>' +
+        '</div></div>' +
+        '<ul class="legend">' + seen.map(function (s) { return '<li>' + s.icons.map(function (i) { return fcIcon(i, 18); }).join('') + ' ' + s.label + '</li>'; }).join('') + '</ul>' +
+      '</div><div class="sr-only">' + table + '</div>';
+
+    var box = summaryEl.querySelector('.scroll'), plot = summaryEl.querySelector('.plot'), read = summaryEl.querySelector('.readout');
+    var column = plot.querySelector('.column'), marker = plot.querySelector('.marker'), labels = plot.querySelectorAll('.hour');
+    var sel = 0;
+    function select(i) {
+      sel = Math.max(0, Math.min(n - 1, i));
+      var h = hrs[sel];
+      column.setAttribute('x', sel * STEP);
+      marker.setAttribute('cx', x(sel));
+      marker.setAttribute('cy', y(h.temp));
+      labels.forEach(function (l, k) { l.classList.toggle('on', k === sel); });
+      var parts = ['<strong>' + fcWhen(h.t) + '</strong>', '<span class="hot">' + fcNum(h.temp, 1) + ' °C</span>', '<span>sens. ' + fcNum(h.feels, 1) + '°</span>',
+        '<span>' + fcEsc(h.sky.label) + '</span>', '<span class="wet">' + fcNum(h.precip || 0, 1) + ' mm · ' + fcNum(h.pop || 0) + ' % prob.</span>',
+        '<span>' + fcEsc(h.wind_dir || '') + ' ' + fcNum(h.wind) + ' km/h, rachas ' + fcNum(h.gust) + '</span>',
+        '<span>hum. ' + fcNum(h.hum) + ' %</span>', '<span>nubes ' + fcNum(h.cloud) + ' %</span>', '<span>' + fcNum(h.pressure) + ' hPa</span>',
+        '<span>UV ' + fcNum(h.uv, 1) + '</span>', h.freezing != null ? '<span>isoterma 0° ' + Math.round(h.freezing) + ' m</span>' : '',
+        h.pop_storm ? '<span>tormenta ' + fcNum(h.pop_storm) + ' %</span>' : ''];
+      read.innerHTML = parts.join(' ');
+      box.setAttribute('aria-valuenow', sel);
+      box.setAttribute('aria-valuetext', fcWhen(h.t, true) + ': ' + fcNum(h.temp, 1) + ' grados, ' + h.sky.label);
+    }
+    function pick(e) {
+      var r = plot.getBoundingClientRect();
+      select(Math.floor((e.clientX - r.left) / r.width * W / STEP));
+    }
+    plot.addEventListener('click', pick);
+    plot.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') pick(e); });
+    box.addEventListener('keydown', function (e) {
+      var to = { ArrowLeft: sel - 1, ArrowRight: sel + 1, Home: 0, End: n - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      select(to);
+      if (x(sel) < box.scrollLeft + 30 || x(sel) > box.scrollLeft + box.clientWidth - 30) box.scrollLeft = x(sel) - box.clientWidth / 2;
     });
-    return svg + '</svg>';
+    select(0);
   }
 
-  function renderMeteogram() {
-    var hrs = fcData.hours;
-    var a = new Date(hrs[0].t.slice(0, 10) + 'T12:00:00'), b = new Date(hrs[hrs.length - 1].t.slice(0, 10) + 'T12:00:00');
-    var range = a.getMonth() === b.getMonth()
-      ? a.getDate() + ' – ' + b.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-      : a.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ' – ' + b.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-    weekEl.innerHTML = '<div class="fc-mg">' +
-      '<div class="fc-mg-head"><div><div class="fc-mg-title">Meteograma · Cerdanyola del Vallès</div>' +
-      '<div class="fc-mg-sub">AEMET · ECMWF · ICON · AROME · 7 días · ' + range + '</div></div>' +
-      '<div class="fc-mg-legend"><span><i class="fc-lg-line"></i>Temp.</span><span><i class="fc-lg-bar"></i>Precip.</span></div></div>' +
-      '<p class="fc-mg-hint">Desliza el gráfico para ver los 7 días →</p>' +
-      '<div class="fc-mg-scroll">' + fcMeteogramSvg() + '</div>' +
-      '<div class="fc-tip" hidden></div></div>';
-    fcBindHover('mg', weekEl.querySelector('.fc-mg'), weekEl.querySelector('.fc-mg-svg'), fcMg, fcData.hours, null);
-  }
-
-  // Hover de los gráficos (próximas horas y 7 días): guía vertical, punto sobre la curva, etiqueta
-  // de la hora en el eje y tarjeta con los datos. Cada hora tiene una zona sensible de toda la
-  // altura del gráfico, así no hace falta acertar con la línea. `onHover(i|null)` avisa de la hora activa.
-  var fcDocHandlers = {};
-
-  function fcPillLabel(h, hours) {
-    if (h.t.slice(0, 10) === hours[0].t.slice(0, 10)) return 'Hoy · ' + fcHour(h.t);
-    var d = new Date(h.t.slice(0, 10) + 'T12:00:00');
-    return capitalize(d.toLocaleDateString('es-ES', { weekday: 'short' })) + ' · ' + fcHour(h.t);
-  }
-
-  // Desplaza horizontalmente `scroller` lo justo para que el tramo [from, to] (px de ventana) quede
-  // a la vista. `inset` reserva sitio a la izquierda (columna fija de la tabla).
-  function fcReveal(scroller, from, to, inset) {
-    var r = scroller.getBoundingClientRect();
-    var left = r.left + (inset || 0) + 8, right = r.right - 8;
-    if (from < left) scroller.scrollLeft -= (left - from);
-    else if (to > right) scroller.scrollLeft += (to - right);
-  }
-
-  // Hover de los gráficos (próximas horas y 7 días): guía vertical, punto sobre la curva, etiqueta
-  // de la hora en el eje y tarjeta con los datos. Cada hora tiene una zona sensible de toda la
-  // altura del gráfico, así no hace falta acertar con la línea.
-  // `onHover(i|null, origen)` avisa de la hora activa ('chart' o 'table'). `keepInside` son otros
-  // elementos que no cuentan como "fuera" al tocar (la tabla). Devuelve { activate(i), hide() }:
-  // activate permite encender una hora desde fuera (la tabla), desplazando el gráfico si hace falta.
-  function fcBindHover(key, box, svg, geom, hours, onHover, keepInside) {
-    var tip = box.querySelector('.fc-tip');
-    var cross = svg.querySelector('.fc-mg-cross');
-    var mark = svg.querySelector('.fc-mg-mark');
-    var pill = svg.querySelector('.fc-pill');
-    var pillBg = pill.querySelector('rect');
-    var pillTx = pill.querySelector('text');
-    var scroller = svg.parentNode;
-    var current = null;
-
-    function hide() {
-      current = null;
-      tip.hidden = true;
-      cross.classList.remove('is-on');
-      mark.classList.remove('is-on');
-      pill.classList.remove('is-on');
-      if (onHover) onHover(null, null);
-    }
-
-    function render(i, clientX, source) {
-      var h = hours[i];
-      if (!h) { hide(); return; }
-      current = i;
-      var x = geom.X[i];
-      cross.setAttribute('x1', x);
-      cross.setAttribute('x2', x);
-      cross.classList.add('is-on');
-      if (geom.Y[i] != null) {
-        mark.setAttribute('cx', x);
-        mark.setAttribute('cy', geom.Y[i]);
-        mark.classList.add('is-on');
-      } else {
-        mark.classList.remove('is-on');
-      }
-      var label = fcPillLabel(h, hours);
-      var w = label.length * 7 + 18;
-      var px = Math.min(Math.max(x, w / 2 + 2), geom.vbW - w / 2 - 2);
-      pillTx.textContent = label;
-      pillTx.setAttribute('x', px);
-      pillBg.setAttribute('x', px - w / 2);
-      pillBg.setAttribute('width', w);
-      pill.classList.add('is-on');
-
-      tip.innerHTML = fcTipHtml(h);
-      tip.hidden = false;
-      var outer = box.getBoundingClientRect();
-      var tw = tip.offsetWidth;
-      var left = clientX - outer.left + 18;
-      if (left + tw > outer.width - 4) left = clientX - outer.left - tw - 18;
-      tip.style.left = Math.max(4, left) + 'px';
-      tip.style.top = '8px';
-      if (onHover) onHover(i, source);
-    }
-
-    function show(e) {
-      var hit = e.target.closest ? e.target.closest('.fc-mg-hit') : null;
-      if (!hit) { hide(); return; }
-      render(parseInt(hit.getAttribute('data-i'), 10), e.clientX, 'chart');
-    }
-
-    function activate(i) {
-      if (i === current || !hours[i]) return;
-      var r = svg.getBoundingClientRect();
-      var px = r.left + geom.X[i] / geom.vbW * r.width;
-      fcReveal(scroller, px - 56, px + 56, 0);
-      r = svg.getBoundingClientRect();
-      render(i, r.left + geom.X[i] / geom.vbW * r.width, 'table');
-    }
-
-    svg.addEventListener('pointermove', show);
-    svg.addEventListener('pointerdown', show);
-    // Con el dedo, "salir" ocurre al levantarlo: el tooltip se mantiene hasta tocar fuera.
-    svg.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hide(); });
-    if (fcDocHandlers[key]) document.removeEventListener('pointerdown', fcDocHandlers[key]);
-    fcDocHandlers[key] = function (e) {
-      var inside = box.contains(e.target) || (keepInside || []).some(function (el) { return el && el.contains(e.target); });
-      if (!inside) hide();
-    };
-    document.addEventListener('pointerdown', fcDocHandlers[key]);
-    return { activate: activate, hide: hide };
-  }
-
-  // Elementos SVG comunes: guía, punto, etiqueta de hora (los mueve fcBindHover)
-  function fcHoverLayer(padT, bottom, pillY) {
-    return '<line class="fc-mg-cross" x1="0" y1="' + padT + '" x2="0" y2="' + bottom + '"/><circle class="fc-mg-mark" cx="0" cy="0" r="5"/>' +
-      '<g class="fc-pill"><rect x="0" y="' + (pillY - 13) + '" width="40" height="19" rx="9.5"/><text x="0" y="' + pillY + '" text-anchor="middle"></text></g>';
+  // ─── 7 días en lista, con la horquilla de temperaturas sobre la semana ──────
+  function renderWeek() {
+    var days = fcData.days.filter(function (d) { return d.tmin != null && d.tmax != null; });
+    if (!days.length) return;
+    var low = Math.min.apply(null, days.map(function (d) { return d.tmin; }));
+    var span = Math.max.apply(null, days.map(function (d) { return d.tmax; })) - low || 1;
+    var today = new Date().toLocaleDateString('sv-SE', { timeZone: TIMEZONE });
+    weekEl.innerHTML = '<ol class="week">' + days.map(function (d) {
+      var date = new Date(d.date + 'T12:00:00');
+      var label = d.date === today ? 'Hoy' : date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
+      var rain = d.precip > 0;
+      var sentence = (d.date === today ? 'Hoy' : date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })) + ': ' + d.sky.label +
+        ', mínima ' + fcNum(d.tmin) + ' y máxima ' + fcNum(d.tmax) + ' grados, ' + (rain ? fcNum(d.precip, 1) + ' milímetros de lluvia' : 'sin lluvia apreciable') +
+        (d.pop != null ? ', probabilidad ' + fcNum(d.pop) + ' por ciento' : '') + '. Viento de hasta ' + fcNum(d.wind) + ' kilómetros por hora.';
+      return '<li><p class="sr-only">' + fcEsc(sentence) + '</p><div class="cols" aria-hidden="true">' +
+        '<span class="day">' + label + '</span>' + fcIcon(fcIconName({ code: d.sky.code }), 24) +
+        '<span class="min">' + fcNum(d.tmin) + '°</span>' +
+        '<span class="range"><i style="left:' + (d.tmin - low) / span * 100 + '%;right:' + (100 - (d.tmax - low) / span * 100) + '%"></i></span>' +
+        '<span class="max">' + fcNum(d.tmax) + '°</span>' +
+        '<span class="wet' + (rain ? '' : ' dry') + '">' + (rain ? fcNum(d.precip, 1) + ' mm' : '—') + (d.pop != null ? '<small>' + fcNum(d.pop) + ' %</small>' : '') + '</span>' +
+        '<span class="blow">' + fcEsc(d.wind_dir || '') + ' ' + fcNum(d.wind) + ' km/h</span></div></li>';
+    }).join('') + '</ol>';
   }
 
   function fcSetTab(tab, push) {
@@ -948,8 +668,8 @@
   }
 
   function renderForecast() {
-    renderSummary();
-    renderMeteogram();
+    renderProfile();
+    renderWeek();
     var src = fcData.sources || {};
     var names = [];
     if (src.aemet && src.aemet.ok) names.push('AEMET');

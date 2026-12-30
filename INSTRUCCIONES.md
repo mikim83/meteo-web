@@ -26,8 +26,8 @@ La página se actualiza sola: la estación cada minuto y el pronóstico cada 15 
 
 Hay dos pestañas:
 
-- **Próximas horas:** resumen de las próximas 24 horas (máxima y mínima con su hora, lluvia prevista por tramos, viento y UV), un gráfico con la temperatura y la lluvia hora a hora, y una tabla con el detalle (cielo, temperatura, probabilidad y cantidad de lluvia, viento). Al pasar el ratón por el gráfico, se ilumina esa hora en la tabla y aparece un cuadro con todos los datos; la tabla se desplaza sola para seguirla.
-- **7 días:** un meteograma con la temperatura, la lluvia y el estado del cielo de la semana. También tiene cuadro de datos al pasar el ratón.
+- **Próximas horas:** una frase con el resumen de las próximas 24 horas y un perfil de 48 horas en el que la temperatura es el relieve. Cada columna es una hora, con el icono del cielo, la probabilidad de lluvia, los milímetros (si se esperan) y el viento. El perfil se desplaza de lado; al tocar una hora (o pasar el ratón, o usar las flechas del teclado) aparecen encima todos sus datos: sensación, rachas, humedad, nubes, presión, índice UV e isoterma 0 °C.
+- **7 días:** una lista con un día por línea: icono del cielo, mínima, barra de temperaturas comparada con el resto de la semana, máxima, lluvia con su probabilidad y viento (en pantallas estrechas, sin el viento).
 
 **De dónde sale cada dato:**
 
@@ -38,7 +38,7 @@ Hay dos pestañas:
 | Cantidad de lluvia | Media de ECMWF IFS, DWD ICON-EU y AROME |
 | Resto de variables y días lejanos | Open-Meteo |
 
-Si AEMET marca lluvia o tormenta en una hora pero la media de los modelos no ve nada de agua (menos de 0,2 mm), el icono pasa a cielo nuboso. La probabilidad de AEMET se conserva y se ve en el cuadro de datos.
+Si AEMET marca lluvia o tormenta en una hora pero la media de los modelos no ve nada de agua (menos de 0,2 mm), el icono pasa a cielo nuboso. La probabilidad de AEMET se conserva y se ve al seleccionar la hora.
 
 El pronóstico se recalcula en el servidor cada 30 minutos.
 
