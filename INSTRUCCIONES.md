@@ -43,6 +43,8 @@ Si AEMET marca lluvia o tormenta en una hora pero la media de los modelos no ve 
 
 El pronóstico se recalcula en el servidor cada 30 minutos.
 
+El gráfico muestra bajo la temperatura el cielo, la **humedad** prevista (hum.), la probabilidad de lluvia y el viento.
+
 ## 3. Histórico
 
 [`historico.html`](historico.html) recoge los datos de la estación desde junio de 2023:

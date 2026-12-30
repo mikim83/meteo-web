@@ -941,6 +941,7 @@ body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg)
 .profile .hour, .profile .mm { text-anchor: middle; }
 .profile .hour.on { fill: var(--text); }
 .profile .dayname { fill: var(--text); text-transform: uppercase; }
+.profile .hum { fill: var(--text); text-anchor: middle; font-size: 10px; }
 .profile .prob { fill: var(--wet); text-anchor: middle; font-size: 10px; }
 .profile .prob.none { fill: var(--text-muted); opacity: .6; }
 .profile .axis text.wet { fill: var(--wet); }

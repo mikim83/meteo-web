@@ -528,11 +528,11 @@
       ends[lane] = Math.max(ends[lane] === undefined ? -1 : ends[lane], b.to);
       b.lane = lane;
     });
-    var STEP = 32, RELIEF = 160, TOP = 34 + ends.length * LANE, BASE = TOP + RELIEF, SKY = 26, PROB = 20, WIND = 44;
+    var STEP = 32, RELIEF = 160, TOP = 34 + ends.length * LANE, BASE = TOP + RELIEF, SKY = 26, HUM = 20, PROB = 20, WIND = 44;
     var anyRain = hrs.some(function (h) { return h.precip > 0; });
     var RAIN = anyRain ? 56 : 8; // sin lluvia prevista, su franja desaparece
-    var W = n * STEP, H = BASE + SKY + PROB + RAIN + WIND + 22;
-    var PROBTOP = BASE + SKY, RAINTOP = PROBTOP + PROB, WINDTOP = RAINTOP + RAIN;
+    var W = n * STEP, H = BASE + SKY + HUM + PROB + RAIN + WIND + 22;
+    var HUMTOP = BASE + SKY, PROBTOP = HUMTOP + HUM, RAINTOP = PROBTOP + PROB, WINDTOP = RAINTOP + RAIN;
     var temps = hrs.map(function (h) { return h.temp; });
     var lo = Math.floor(Math.min.apply(null, temps) / 2) * 2 - 4, hi = Math.ceil(Math.max.apply(null, temps) / 2) * 2 + 1;
     var rainMax = Math.max.apply(null, [4].concat(hrs.map(function (h) { return h.precip || 0; })));
@@ -544,6 +544,7 @@
     var levels = [], step = hi - lo > 16 ? 4 : 2;
     for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) levels.push(v);
     var axis = levels.map(function (l) { return '<text x="26" y="' + (y(l) + 4) + '">' + l + '°</text>'; }).join('') +
+      '<text class="unit" x="28" y="' + (HUMTOP + 14) + '">hum.</text>' +
       '<text class="wet unit" x="26" y="' + (PROBTOP + 15) + '">%</text>' +
       (anyRain ? '<text class="wet unit" x="26" y="' + (RAINTOP + 14) + '">mm</text>' : '') +
       '<text class="unit" x="28" y="' + (WINDTOP + 36) + '">km/h</text>';
@@ -570,6 +571,7 @@
       }
       var name = fcIconName({ code: h.sky.code, night: !h.is_day });
       svg += '<g class="skyicon" transform="translate(' + (cx - 11) + ' ' + (BASE + 3) + ')"><title>' + fcEsc(h.sky.label) + '</title>' + fcIcon(name, 22) + '</g>';
+      if (h.hum != null) svg += '<text class="hum" x="' + cx + '" y="' + (HUMTOP + 14) + '">' + fcNum(h.hum) + '%</text>';
       if (h.pop != null) svg += '<text class="prob' + (h.pop > 0 ? '' : ' none') + '" x="' + cx + '" y="' + (PROBTOP + 15) + '">' + fcNum(h.pop) + '%</text>';
       if (mm > 0) {
         var rh = mm / rainMax * (RAIN - 22);
@@ -599,9 +601,9 @@
     });
 
     // La misma información en tabla, para lectores de pantalla
-    var table = '<table><caption>Pronóstico ' + (span > 1 ? 'cada tres horas' : 'hora a hora') + '</caption><thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Cielo</th><th scope="col">Lluvia</th><th scope="col">Probabilidad</th><th scope="col">Viento</th></tr></thead><tbody>' +
+    var table = '<table><caption>Pronóstico ' + (span > 1 ? 'cada tres horas' : 'hora a hora') + '</caption><thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Cielo</th><th scope="col">Humedad</th><th scope="col">Lluvia</th><th scope="col">Probabilidad</th><th scope="col">Viento</th></tr></thead><tbody>' +
       hrs.map(function (h) {
-        return '<tr><th scope="row">' + fcWhen(h.t, true) + '</th><td>' + fcNum(h.temp) + ' grados</td><td>' + fcEsc(h.sky.label) + '</td><td>' + fcNum(h.precip || 0, 1) + ' mm</td><td>' + fcNum(h.pop || 0) + ' %</td><td>' + fcEsc(h.wind_dir || '') + ' ' + fcNum(h.wind) + ' km/h</td></tr>';
+        return '<tr><th scope="row">' + fcWhen(h.t, true) + '</th><td>' + fcNum(h.temp) + ' grados</td><td>' + fcEsc(h.sky.label) + '</td><td>' + (h.hum != null ? fcNum(h.hum) + ' %' : '—') + '</td><td>' + fcNum(h.precip || 0, 1) + ' mm</td><td>' + fcNum(h.pop || 0) + ' %</td><td>' + fcEsc(h.wind_dir || '') + ' ' + fcNum(h.wind) + ' km/h</td></tr>';
       }).join('') + '</tbody></table>';
 
     el.innerHTML =
