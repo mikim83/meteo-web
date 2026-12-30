@@ -2,7 +2,8 @@
   'use strict';
 
   var THEME_KEY = 'meteo-theme';
-  if (localStorage.getItem(THEME_KEY) === 'light') {
+  var savedTheme = localStorage.getItem(THEME_KEY);
+  if (savedTheme === 'light' || (!savedTheme && matchMedia('(prefers-color-scheme: light)').matches)) {
     document.body.classList.add('theme-light');
   }
 

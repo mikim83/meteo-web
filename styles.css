@@ -1318,22 +1318,6 @@ body {
   margin-top: 0.1rem;
 }
 
-/* ─── Fila astro + noticias ──────────────────────────────────────────────────── */
-
-.astro-news-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-  align-items: start;
-}
-
-@media (max-width: 860px) {
-  .astro-news-row {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* ─── Panel astronómico ──────────────────────────────────────────────────────── */
 
 .astro-panel {
@@ -1465,106 +1449,96 @@ body {
   color: var(--text-muted);
 }
 
-/* ─── Noticias meteorológicas ────────────────────────────────────────────────── */
-
-.news-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.news-title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--accent-light);
-  margin-bottom: 0.75rem;
-}
-
-.news-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.news-chip {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  gap: 0.1rem 0.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 0.65rem 0.75rem;
-  text-decoration: none;
-  color: inherit;
-  transition: background 0.15s, border-left-color 0.15s;
-}
-
-.news-chip:hover {
-  background: var(--surface-hover);
-  border-left-color: var(--accent-light);
-}
-
-.news-chip-meta {
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.news-chip-source {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--accent-light);
-}
-
-.news-chip-date {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
-.news-chip-title {
-  grid-column: 1;
-  grid-row: 2;
-  font-size: 0.87rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.35;
-}
-
-.news-chip-summary {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-  margin-top: 0.2rem;
-}
-
-.news-chip-arrow {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: center;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  opacity: 0.5;
-  transition: opacity 0.15s, transform 0.15s;
-}
-
-.news-chip:hover .news-chip-arrow {
-  opacity: 1;
-  transform: translate(2px, -2px);
-}
-
-.news-updated {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  margin-top: 0.6rem;
-  text-align: right;
-}
 
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ═══ Estética cartográfica (la de calima.dob-world.com) ═══════════════════════ */
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 500; font-display: swap; src: url(fonts/space-grotesk-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 600 700; font-display: swap; src: url(fonts/space-grotesk-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2'); }
+
+:root {
+  --paper: #121a16; --ink: #e3ece5; --grid: #2c3b32; --hot: #f08c52; --wet: #62b0dc;
+  --bg: #121a16; --surface: #18231d; --surface-hover: #24352a; --text: #e3ece5; --text-muted: #a3b5a9;
+  --accent: #f08c52; --accent-light: #f08c52; --border: #2c3b32; --shadow: none;
+  --radius: 2px; --radius-sm: 2px; --font: 'Space Grotesk', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --tooltip-bg: #18231d; --tooltip-border: #5d7f66;
+}
+body.theme-light {
+  --paper: #ebf0ec; --ink: #1e2d24; --grid: #cbd6ce; --hot: #a8461a; --wet: #17608f;
+  --bg: #ebf0ec; --surface: #f7f9f6; --surface-hover: #d9e3d6; --text: #1e2d24; --text-muted: #4f6157;
+  --accent: #a8461a; --accent-light: #a8461a; --border: #cbd6ce; --shadow: none;
+  --tooltip-bg: #f7f9f6; --tooltip-border: #7d9a80;
+}
+body {
+  background: var(--paper) linear-gradient(var(--grid) 1px, transparent 1px) 0 0/48px 48px;
+  line-height: 1.45;
+}
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/48px 48px; }
+.app { max-width: 1040px; padding: 0 clamp(14px, 4vw, 36px) 24px; background: var(--surface); border-inline: 3px double var(--ink); }
+
+.header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; text-align: left; margin-bottom: 0; padding: 14px 0 10px; border-bottom: 1px solid var(--ink); }
+.header .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text); text-decoration: none; }
+.header .hist-back { margin: 0; display: flex; gap: 14px; }
+.header .theme-toggle-wrap { position: static; margin-left: auto; }
+.hist-back a { color: var(--text); font-family: var(--mono); font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
+.theme-toggle { border-color: var(--ink); color: var(--text); background: var(--bg); }
+body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg); }
+.theme-toggle:hover, body.theme-light .theme-toggle:hover { background: var(--ink); color: var(--surface); }
+.titulo { margin: 20px 0 16px; }
+.titulo h1 { font-size: clamp(1.7rem, 5.5vw, 2.6rem); line-height: 1.08; letter-spacing: -.02em; }
+.header h1 { font-size: clamp(1.3rem, 4vw, 1.7rem); margin: 0; }
+.coords { font-family: var(--mono); font-size: .75rem; color: var(--text-muted); }
+.location { font-size: 1rem; }
+
+/* Títulos de sección: versales con filete */
+.history-title, .forecast-title, .pollen-title, .astro-heading {
+  font-size: .95rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: .16em;
+  border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin: 34px 0 12px;
+}
+.forecast-head { align-items: flex-end; border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin: 34px 0 12px; }
+.forecast-head .forecast-title { border: 0; margin: 0; padding: 0; }
+.forecast-tabs, .forecast-tab { border-radius: 2px; }
+.forecast-tabs { border-color: var(--ink); }
+.forecast-tab.is-active { background: var(--ink); color: var(--surface); }
+
+/* Actual */
+.hero { background: none; border: 0; padding: 0; margin: 0; overflow: visible; }
+.hero::before { display: none; }
+.hero-ext-temp { font-size: clamp(4.2rem, 17vw, 7rem); letter-spacing: -.05em; }
+.hero-right { font-family: var(--mono); padding-top: .9rem; }
+.hero-minmax { font-family: var(--mono); }
+.hero-max { color: var(--hot); } .hero-min { color: var(--wet); }
+.hero-chips { gap: 0; border-top: 1px solid var(--grid); border-left: 1px solid var(--grid); }
+.hero-chip { background: none; border: 0; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); padding: 7px 10px; }
+.hero-chip-icon { display: none; }
+.hero-chip-label { font-family: var(--mono); text-transform: uppercase; }
+.hero-updated { font-family: var(--mono); opacity: 1; }
+
+/* Cajas: filetes finos, sin sombras ni esquinas redondas */
+.history-card, .astro-solar, .astro-lunar, .pollen-card, .fc-lead, .fc-stat, .fc-chart-box, .fc-table-wrap, .fc-mg, .diagram-link, .diagram-slot, .error {
+  border-radius: 2px; box-shadow: none; background: var(--surface); border: 1px solid var(--grid);
+}
+.history-card, .history-card:hover { border: 1px solid var(--ink); }
+.astro-section .astro-panel { margin: 0; }
+.astro-title, .history-card-title, .pollen-card-date { color: var(--text); font-family: var(--mono); text-transform: uppercase; font-size: .75rem; }
+.lunar-next { color: var(--hot); }
+.fc-stat-label, .fc-table, .forecast-sources, .pollen-attribution, .footer { font-family: var(--mono); }
+.forecast-sources, .pollen-attribution, .footer { font-size: .72rem; }
+.footer { border-top: 1px solid var(--ink); margin-top: 40px; padding-top: 14px; }
+.footer a, .pollen-attribution a { color: var(--text); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+@media (max-width: 500px) { .header .theme-toggle-wrap { margin-left: 0; } }
+.hero-ext-temp { color: var(--text) !important; }
+.fc-stats { grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); }
+.header { flex-direction: row; }
+
+/* Páginas interiores: cabecera en columna y los mismos títulos de sección */
+.header h1 ~ .location { margin: 0; }
+.header:has(h1) .theme-toggle-wrap { order: 3; }
+.header:has(h1) .hist-back { order: 4; width: 100%; }
+.hist-title {
+  font-size: .95rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: .16em;
+  border-bottom: 1px solid var(--ink); padding-bottom: 6px; margin-bottom: 12px; flex: 1;
+}
+.header + .main { padding-top: 24px; }

@@ -70,6 +70,28 @@ def rows_of(d):
     ]
 
 
+def forecast_rows():
+    """Próximos días de forecast.json. Sin filas si falta o lleva más de 6 h sin actualizarse."""
+    try:
+        with open(BASE + "forecast.json", encoding="utf-8") as fh:
+            fc = json.load(fh)
+        updated = datetime.fromisoformat(fc["updated"])
+        if (datetime.now(updated.tzinfo) - updated).total_seconds() > 6 * 3600:
+            return []
+        rows = []
+        for day in fc["days"][:5]:
+            date = datetime.fromisoformat(day["date"]).strftime("%d/%m")
+            parts = [day["sky"]["label"], f"mínima {num(day, 'tmin', ' °C')}", f"máxima {num(day, 'tmax', ' °C')}"]
+            if day.get("pop") is not None:
+                parts.append(f"probabilidad de lluvia {num(day, 'pop', ' %', 0)}")
+            if day.get("precip"):
+                parts.append(f"lluvia {num(day, 'precip', ' mm')}")
+            rows.append((date, ", ".join(parts)))
+        return rows
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
 def build(d):
     when = when_of(d)
     rows = rows_of(d)
@@ -79,8 +101,15 @@ def build(d):
     return (
         f'      <h2>Datos actuales en Cerdanyola del Vallès (lectura de las {html.escape(when)}, hora de Madrid)</h2>\n'
         f"      <ul>\n{items}\n      </ul>\n"
+        + ("      <h2>Pronóstico</h2>\n      <ul>\n" + "".join(f"        <li>{html.escape(k)}: {html.escape(v)}</li>\n" for k, v in forecast_rows()) + "      </ul>\n" if forecast_rows() else "")
+        +
         '      <p>Datos en JSON: <a href="index.json">index.json</a>. Descripción de los campos: <a href="llms.txt">llms.txt</a>.</p>'
     )
+
+
+def forecast_md():
+    rows = forecast_rows()
+    return "## Pronóstico\n\n" + "\n".join(f"- {k}: {v}" for k, v in rows) + "\n\n" if rows else ""
 
 
 def build_md(d):
@@ -88,7 +117,7 @@ def build_md(d):
     lines = "\n".join(f"- {k}: {v}" for k, v in rows_of(d) if v)
     return f"""---
 title: Meteo Cerdanyola del Vallès — Datos en tiempo real
-description: Estación meteorológica Davis Vantage Vue en Cerdanyola del Vallès (Barcelona). Datos actuales, histórico, noticias e incendios.
+description: Estación meteorológica Davis Vantage Vue en Cerdanyola del Vallès (Barcelona). Datos actuales, histórico, pronóstico e incendios.
 url: https://meteo.dob-world.com/
 updated: {d.get("updated", "")}
 lang: es
@@ -103,13 +132,12 @@ Datos actuales de la estación (lectura de las {when}, hora de Madrid). Se actua
 
 {lines}
 
-## Más datos
+{forecast_md()}## Más datos
 
 - [index.json](https://meteo.dob-world.com/index.json): última lectura en JSON, con todos los campos.
 - [llms.txt](https://meteo.dob-world.com/llms.txt): descripción de los campos, unidades y ficheros de histórico.
 - [Histórico](https://meteo.dob-world.com/historico.html): récords, extremos y resúmenes por mes y año.
 - [forecast.json](https://meteo.dob-world.com/forecast.json): pronóstico de 7 días (AEMET, Météo-France AROME y Open-Meteo), con resumen de las próximas 24 h.
-- [Noticias meteorológicas](https://meteo.dob-world.com/news.json) (JSON).
 - [Incendios en Cataluña](https://meteo.dob-world.com/incendios.html) ([JSON](https://meteo.dob-world.com/incendios.json)).
 
 Estación aficionada: los datos no son oficiales. Avisos oficiales en Meteocat (meteo.cat) y AEMET (aemet.es).

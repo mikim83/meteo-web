@@ -3,7 +3,8 @@
 
   var THEME_KEY = 'meteo-theme';
 
-  if (localStorage.getItem(THEME_KEY) === 'light') {
+  var savedTheme = localStorage.getItem(THEME_KEY);
+  if (savedTheme === 'light' || (!savedTheme && matchMedia('(prefers-color-scheme: light)').matches)) {
     document.body.classList.add('theme-light');
   }
 
@@ -54,9 +55,6 @@
   const astroEl = document.getElementById('astro');
   const astroSolarEl = document.getElementById('astro-solar');
   const astroLunarEl = document.getElementById('astro-lunar');
-  const newsEl = document.getElementById('news');
-  const newsListEl = document.getElementById('news-list');
-  const newsUpdatedEl = document.getElementById('news-updated');
   const diagramsEl = document.getElementById('diagrams');
 
   // ─── Orden de aparición (evita saltos de maquetación, CLS) ───────────────────
@@ -66,9 +64,9 @@
   // anteriores han terminado (bien o mal); los diagramas van al final.
   var REVEAL_STEPS = [
     { name: 'hero', needs: ['index', 'heatwave'] },
-    { name: 'astro', needs: ['index', 'news'] },
     { name: 'history', needs: ['history'] },
     { name: 'forecast', needs: ['forecast'] },
+    { name: 'astro', needs: ['index'] },
     { name: 'pollen', needs: ['pollen'] },
     { name: 'diagrams', needs: [] }
   ];
@@ -99,7 +97,7 @@
 
   // Por si alguna petición se queda colgada: a los 10 s se muestra lo que haya.
   setTimeout(function () {
-    ['index', 'heatwave', 'news', 'history', 'forecast', 'pollen'].forEach(settle);
+    ['index', 'heatwave', 'history', 'forecast', 'pollen'].forEach(settle);
   }, 10000);
 
   const POLLEN_TYPES = [
@@ -220,6 +218,9 @@
     heroUpdatedEl.textContent = updated ? 'Actualizado ' + updated.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
 
     heroEl.hidden = false;
+    // El resumen en texto es para quien no ejecuta JavaScript: aquí se leería dos veces
+    var resumen = document.getElementById('resumen-texto');
+    if (resumen) resumen.hidden = true;
 
     // Actualizar título y meta description
     if (!isNaN(extTemp)) {
@@ -994,13 +995,18 @@
   // calcula aquí con un umbral local, para evitar discrepancias con lo que
   // dicen las fuentes oficiales.
 
+  // El titular lo redacta un agente a partir de páginas ajenas: nunca como HTML
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
+
   function renderHeatwaveBanner(status) {
     if (!heatwaveBannerEl) return;
     if (!status || !status.active) { heatwaveBannerEl.hidden = true; return; }
 
     heatwaveBannerEl.innerHTML =
       '<span class="heatwave-icon">🔥</span>' +
-      '<span class="heatwave-text">Ola de calor' + (status.headline ? ': <strong>' + status.headline + '</strong>' : '') + '</span>';
+      '<span class="heatwave-text">Ola de calor' + (status.headline ? ': <strong>' + escapeHtml(status.headline) + '</strong>' : '') + '</span>';
     heatwaveBannerEl.hidden = false;
   }
 
@@ -1137,7 +1143,7 @@
   }
 
   function getChartColors() {
-    var s = getComputedStyle(document.documentElement);
+    var s = getComputedStyle(document.body);
     return {
       text: s.getPropertyValue('--text-muted').trim() || '#8b9cb3',
       grid: s.getPropertyValue('--border').trim() || 'rgba(255,255,255,0.08)',
@@ -1306,7 +1312,7 @@
             .style('border-radius', '6px')
             .style('padding', '5px 10px')
             .style('font-size', '12px')
-            .style('font-family', 'Outfit, sans-serif')
+            .style('font-family', 'JetBrains Mono, monospace')
             .style('font-weight', '600')
             .style('color', colors.text)
             .style('white-space', 'nowrap')
@@ -1361,7 +1367,7 @@
               .attr('text-anchor', 'middle')
               .attr('font-size', '10')
               .attr('font-weight', '700')
-              .attr('font-family', 'Outfit, sans-serif')
+              .attr('font-family', 'JetBrains Mono, monospace')
               .attr('fill', roseColors[si])
               .text(lbl);
           });
@@ -1374,7 +1380,7 @@
               .attr('y', height + 15)
               .attr('text-anchor', 'middle')
               .attr('font-size', '10')
-              .attr('font-family', 'Outfit, sans-serif')
+              .attr('font-family', 'JetBrains Mono, monospace')
               .attr('fill', colors.text)
               .text(t.label);
           });
@@ -1452,7 +1458,7 @@
               .attr('y', yScale(t) + 4)
               .attr('text-anchor', 'end')
               .attr('font-size', '10')
-              .attr('font-family', 'Outfit, sans-serif')
+              .attr('font-family', 'JetBrains Mono, monospace')
               .attr('fill', colors.text)
               .text(label);
           });
@@ -1482,7 +1488,7 @@
             .attr('stroke-width', 1);
           var tooltipText = tooltipBox.append('text')
             .attr('font-size', '11')
-            .attr('font-family', 'Outfit, sans-serif')
+            .attr('font-family', 'JetBrains Mono, monospace')
             .attr('font-weight', '600')
             .attr('fill', colors.text);
 
@@ -1572,43 +1578,9 @@
 
   // ─── Noticias ────────────────────────────────────────────────────────────────
 
-  function fetchNews() {
-    fetch('news.json?t=' + Date.now())
-      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-      .then(function (data) {
-        if (!data.items || !data.items.length) throw new Error();
-        var items = data.items.slice().sort(function (a, b) {
-          return new Date(b.date || 0) - new Date(a.date || 0);
-        });
-        whenRevealed('astro', function () { renderNews(data, items); });
-      })
-      .catch(function () {
-        // Si no hay news.json aún, la sección queda oculta
-      })
-      .then(function () { settle('news'); });
-  }
-
-  function renderNews(data, items) {
-    newsListEl.innerHTML = items.map(function (item) {
-      var dateLabel = item.date ? new Date(item.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
-      return '<a class="news-chip" href="' + item.url + '" target="_blank" rel="noopener">' +
-        '<span class="news-chip-meta"><span class="news-chip-source">' + (item.source || '') + '</span><span class="news-chip-date">' + dateLabel + '</span></span>' +
-        '<span class="news-chip-title">' + item.title + '</span>' +
-        (item.summary ? '<span class="news-chip-summary">' + item.summary + '</span>' : '') +
-        '<span class="news-chip-arrow">↗</span>' +
-      '</a>';
-    }).join('');
-    if (data.updated) {
-      var d = new Date(data.updated);
-      newsUpdatedEl.textContent = 'Actualizado ' + d.toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    }
-    newsEl.hidden = false;
-  }
-
   // ─── Init ────────────────────────────────────────────────────────────────────
 
   fetchIndexJson();
-  fetchNews();
   initForecastTabs();
   fetchForecast();
   fetchHeatwave();

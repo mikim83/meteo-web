@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Meteo Cerdanyola del Vallès — Datos en tiempo real</title>
-  <meta name="description" content="Meteorología en tiempo real de Cerdanyola del Vallès. Estación Davis Vantage Vue: temperatura, viento, presión, arco solar y fase lunar.">
+  <meta name="description" content="Meteorología en tiempo real de Cerdanyola del Vallès. Estación Davis Vantage Vue: temperatura, viento, presión, últimas 24 horas, pronóstico, histórico, sol y luna.">
   <meta property="og:title" content="Meteo Cerdanyola del Vallès">
   <meta property="og:description" content="Temperatura, viento, presión y pronóstico en Cerdanyola del Vallès.">
   <meta property="og:type" content="website">
@@ -34,34 +34,45 @@
         "latitude": 41.4911,
         "longitude": 2.1401
       }
-    },
-    "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 41.4911,
-      "longitude": 2.1401
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261022b">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Datos meteorológicos de Cerdanyola del Vallès", "description": "Lecturas de una estación Davis Vantage Vue en Cerdanyola del Vallès: tiempo real cada minuto e histórico propio desde 2023.", "url": "https://meteo.dob-world.com/historico.html", "inLanguage": "es", "isAccessibleForFree": true, "temporalCoverage": "2023/..", "spatialCoverage": {"@type": "Place", "name": "Cerdanyola del Vallès", "geo": {"@type": "GeoCoordinates", "latitude": 41.4911, "longitude": 2.1401}}, "variableMeasured": ["temperatura", "humedad relativa", "viento", "presión atmosférica", "lluvia"], "distribution": [{"@type": "DataDownload", "contentUrl": "https://meteo.dob-world.com/index.json", "encodingFormat": "application/json"}, {"@type": "DataDownload", "contentUrl": "https://meteo.dob-world.com/historico_meta.json", "encodingFormat": "application/json"}, {"@type": "DataDownload", "contentUrl": "https://meteo.dob-world.com/meteo_2023.txt", "encodingFormat": "text/csv"}, {"@type": "DataDownload", "contentUrl": "https://meteo.dob-world.com/meteo_2024.txt", "encodingFormat": "text/csv"}, {"@type": "DataDownload", "contentUrl": "https://meteo.dob-world.com/meteo_2025.txt", "encodingFormat": "text/csv"}, {"@type": "DataDownload", "contentUrl": "https://meteo.dob-world.com/meteo_2026.txt", "encodingFormat": "text/csv"}]}</script>
+  <link rel="alternate" type="text/markdown" href="index.md" title="Esta página en Markdown">
+  <link rel="stylesheet" href="styles.css?v=20261230b">
   <link rel="preconnect" href="https://air-quality-api.open-meteo.com">
-  <link rel="preload" href="https://cdn.jsdelivr.net/combine/npm/d3-array@3/dist/d3-array.min.js,npm/d3-color@3/dist/d3-color.min.js,npm/d3-format@3/dist/d3-format.min.js,npm/d3-interpolate@3/dist/d3-interpolate.min.js,npm/d3-time@3/dist/d3-time.min.js,npm/d3-time-format@4/dist/d3-time-format.min.js,npm/d3-path@3/dist/d3-path.min.js,npm/d3-shape@3/dist/d3-shape.min.js,npm/d3-scale@4/dist/d3-scale.min.js,npm/d3-selection@3/dist/d3-selection.min.js" as="script">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=optional" rel="stylesheet"></noscript>
+  <link rel="preload" href="vendor/d3.min.js?v=20261230b" as="script">
+  <link rel="preload" href="fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Meteo">
+  <meta name="theme-color" content="#1e2d24">
+  <meta property="og:image" content="https://meteo.dob-world.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:site_name" content="Meteo Cerdanyola del Vallès">
 </head>
 <body>
-  <script>try { if (localStorage.getItem('meteo-theme') === 'light') document.body.classList.add('theme-light'); } catch (e) {}</script>
+  <script>try { var t = localStorage.getItem('meteo-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.body.classList.add('theme-light'); } catch (e) {}</script>
   <div class="app">
     <header class="header">
+      <a class="brand" href="/">Meteo Cerdanyola</a>
+      <nav class="hist-back" aria-label="Secciones"><a href="historico.html">Histórico</a> <a href="incendios.html">Incendios</a></nav>
       <div class="theme-toggle-wrap">
         <button type="button" class="theme-toggle" id="theme-toggle">
           <span class="theme-toggle-icon"></span>
           <span class="theme-toggle-label">Modo oscuro</span>
         </button>
       </div>
-      <h1>Meteo Cerdanyola del Vallès</h1>
-      <p class="location">Cerdanyola del Vallès</p>
-      <p class="hist-back"><a href="historico.html">📊 Ver histórico completo &rarr;</a> · <a href="incendios.html">🔥 Incendios en Catalunya &rarr;</a></p>
     </header>
+    <div class="titulo">
+      <p class="coords">41°29′ N · 2°08′ E · estación Davis Vantage Vue</p>
+      <h1>Meteo Cerdanyola del Vallès</h1>
+      <p class="location">Datos en tiempo real desde Cerdanyola del Vallès, Barcelona</p>
+    </div>
 
     <main class="main">
       <section id="resumen-texto" class="sr-only" aria-label="Resumen de los datos actuales">
@@ -84,19 +95,6 @@
         </div>
       </section>
 
-      <div class="astro-news-row">
-        <section id="astro" class="astro-panel" hidden>
-          <div class="astro-solar" id="astro-solar"></div>
-          <div class="astro-lunar" id="astro-lunar"></div>
-        </section>
-        <section id="news" class="news-feed" hidden>
-          <h2 class="news-title">📡 Noticias meteorológicas</h2>
-          <div id="news-list" class="news-list"></div>
-          <p class="news-updated" id="news-updated"></p>
-        </section>
-      </div>
-
-
       <section id="history" class="history-section" hidden>
         <h2 class="history-title">Últimas 24 horas</h2>
         <div id="history-grid" class="history-grid"></div>
@@ -117,6 +115,14 @@
         <div id="forecast-summary" class="forecast-panel" role="tabpanel" aria-labelledby="tab-summary"></div>
         <div id="forecast-week" class="forecast-panel" role="tabpanel" aria-labelledby="tab-week" hidden></div>
         <p class="forecast-sources" id="forecast-sources"></p>
+      </section>
+
+      <section id="astro" class="astro-section" hidden>
+        <h2 class="astro-heading">Sol y luna</h2>
+        <div class="astro-panel">
+          <div class="astro-solar" id="astro-solar"></div>
+          <div class="astro-lunar" id="astro-lunar"></div>
+        </div>
       </section>
 
       <section id="pollen" class="pollen-section" hidden>
@@ -143,7 +149,7 @@
       <p>Pronóstico: <a href="https://www.aemet.es/" target="_blank" rel="noopener">AEMET</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (ECMWF, DWD ICON, Météo-France AROME) · Polen: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo Air Quality</a> (Copernicus CAMS) · <a href="incendios.html">Incendios</a> · <a href="instrucciones.html">Instrucciones</a></p>
     </footer>
   </div>
-  <script src="https://cdn.jsdelivr.net/combine/npm/d3-array@3/dist/d3-array.min.js,npm/d3-color@3/dist/d3-color.min.js,npm/d3-format@3/dist/d3-format.min.js,npm/d3-interpolate@3/dist/d3-interpolate.min.js,npm/d3-time@3/dist/d3-time.min.js,npm/d3-time-format@4/dist/d3-time-format.min.js,npm/d3-path@3/dist/d3-path.min.js,npm/d3-shape@3/dist/d3-shape.min.js,npm/d3-scale@4/dist/d3-scale.min.js,npm/d3-selection@3/dist/d3-selection.min.js" defer></script>
-  <script src="script-d3.min.js?v=20261022a" defer></script>
+  <script src="vendor/d3.min.js?v=20261230b" defer></script>
+  <script src="script-d3.min.js?v=20261230b" defer></script>
 </body>
 </html>

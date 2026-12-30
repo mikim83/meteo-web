@@ -13,10 +13,9 @@ De arriba abajo:
 - **Cabecera con el tiempo actual:** temperatura exterior (grande), temperatura interior y sensación térmica (solo cuando difiere al menos 2 °C), máxima y mínima de las últimas 24 horas con su hora, y la hora de la última lectura.
 - **Datos rápidos:** humedad exterior, viento (con dirección y racha), presión y su tendencia, punto de rocío, lluvia de hoy y lluvia del mes.
 - **Aviso de ola de calor:** aparece solo cuando AEMET o Meteocat la declaran para la zona.
-- **Arco solar y fase lunar:** posición del sol durante el día, orto y ocaso, y fase de la luna.
-- **Noticias meteorológicas:** titulares recientes sobre el tiempo en Catalunya y España.
 - **Últimas 24 horas:** ocho gráficos con la temperatura exterior, la humedad exterior, el viento, la dirección del viento (con flechas), la presión, la temperatura interior, la humedad interior y la lluvia acumulada. Al pasar el ratón (o tocar en el móvil) se ve el valor de cada momento.
 - **Pronóstico:** con dos pestañas, ver el apartado 2.
+- **Arco solar y fase lunar:** posición del sol durante el día, orto y ocaso, y fase de la luna.
 - **Pronóstico de polen:** máximo diario de aliso, abedul, gramíneas, artemisia, olivo y ambrosía (granos/m³), hasta 5 días, del modelo CAMS Europa (~11 km). Fuera de temporada, algunos tipos salen como «—».
 - **Diagramas externos:** conjunto de modelos GFS de Wetterzentrale (al pulsarlo se abre su página) y el radar de Windy, que se carga al pulsar «Cargar radar Windy».
 - **Tema claro y oscuro:** el botón de la esquina superior derecha cambia el tema; la web recuerda tu elección.
@@ -68,7 +67,7 @@ El pronóstico se recalcula en el servidor cada 30 minutos.
 |---|---|
 | Lectura de la estación (`index.json`) | Cada minuto |
 | Pronóstico (`forecast.json`) | Cada 30 minutos |
-| Noticias meteorológicas, incendios y aviso de ola de calor | Dos veces al día (un agente automático) |
+| Incendios y aviso de ola de calor | Dos veces al día (un agente automático) |
 | Histórico agregado | Una vez al día, de madrugada |
 | Ficheros anuales (`meteo_AAAA.txt`) | Una vez al día |
 
@@ -82,7 +81,7 @@ Se pueden leer sin clave y sin ejecutar JavaScript. La descripción completa de 
 | [`forecast.json`](forecast.json) | Pronóstico de 7 días, hora a hora y por día |
 | [`meteo_2026.txt`](meteo_2026.txt) | Todas las lecturas minuto a minuto del año (también `meteo_2023.txt`, `meteo_2024.txt` y `meteo_2025.txt`) |
 | [`historico_meta.json`](historico_meta.json) y `historico_AAAA.json` | Récords, extremos y agregados diarios |
-| [`news.json`](news.json) y [`incendios.json`](incendios.json) | Noticias e incendios |
+| [`incendios.json`](incendios.json) | Incendios |
 | [`index.md`](index.md) | La página principal en Markdown (también con la cabecera `Accept: text/markdown`) |
 
 Los ficheros `meteo_AAAA.txt` son CSV **sin cabecera**, con estas columnas: fecha y hora (`AAAA-MM-DD HH:MM`), temperatura exterior (°C), humedad exterior (%), viento (km/h), dirección del viento (grados), dirección del viento (rosa de 16 puntos en inglés), presión (hPa), temperatura interior (°C), humedad interior (%), sensación térmica de calor (°C), punto de rocío (°C), racha (km/h), lluvia del día (mm) y tendencia de la presión. Las filas antiguas tienen menos columnas: las que no existían se omiten por el final.
