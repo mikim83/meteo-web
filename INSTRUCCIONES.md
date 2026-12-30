@@ -13,7 +13,7 @@ De arriba abajo:
 - **Cabecera con el tiempo actual:** temperatura exterior (grande), temperatura interior y sensación térmica (solo cuando difiere al menos 2 °C), máxima y mínima de las últimas 24 horas con su hora, y la hora de la última lectura.
 - **Datos rápidos:** humedad exterior, viento (con dirección y racha), presión y su tendencia, punto de rocío, lluvia de hoy y lluvia del mes.
 - **Aviso de ola de calor:** aparece solo cuando AEMET o Meteocat la declaran para la zona.
-- **Últimas 24 horas:** ocho gráficos con la temperatura exterior, la humedad exterior, el viento, la dirección del viento (con flechas), la presión, la temperatura interior, la humedad interior y la lluvia acumulada. Al pasar el ratón (o tocar en el móvil) se ve el valor de cada momento.
+- **Últimas 24 horas:** ocho gráficos con la temperatura exterior, la humedad exterior, el viento, la dirección del viento (con flechas), la presión, la temperatura interior, la humedad interior y la lluvia acumulada. Al pasar el ratón, o arrastrar el dedo en el móvil, se ve encima de cada gráfica el valor de cada momento; el rayado marca las horas de noche. Las líneas muestran la media de cada 10 minutos, y el último punto es la lectura actual.
 - **Pronóstico:** con dos pestañas, ver el apartado 2.
 - **Arco solar y fase lunar:** posición del sol durante el día, orto y ocaso, y fase de la luna.
 - **Pronóstico de polen:** máximo diario de aliso, abedul, gramíneas, artemisia, olivo y ambrosía (granos/m³), hasta 5 días, del modelo CAMS Europa (~11 km). Fuera de temporada, algunos tipos salen como «—».
@@ -27,7 +27,7 @@ La página se actualiza sola: la estación cada minuto y el pronóstico cada 15 
 Hay dos pestañas:
 
 - **Próximas horas:** una frase con el resumen de las próximas 24 horas y un perfil de 48 horas en el que la temperatura es el relieve. Cada columna es una hora, con el icono del cielo, la probabilidad de lluvia, los milímetros (si se esperan) y el viento. El perfil se desplaza de lado; al tocar una hora (o pasar el ratón, o usar las flechas del teclado) aparecen encima todos sus datos: sensación, rachas, humedad, nubes, presión, índice UV e isoterma 0 °C.
-- **7 días:** una lista con un día por línea: icono del cielo, mínima, barra de temperaturas comparada con el resto de la semana, máxima, lluvia con su probabilidad y viento (en pantallas estrechas, sin el viento).
+- **7 días:** el mismo perfil para toda la semana, con una columna cada 3 horas, y debajo una lista con un día por línea: icono del cielo, mínima, barra de temperaturas comparada con el resto de la semana, máxima, lluvia con su probabilidad y viento (en pantallas estrechas, sin el viento).
 
 **De dónde sale cada dato:**
 

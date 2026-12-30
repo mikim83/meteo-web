@@ -274,16 +274,6 @@ body {
   margin-bottom: 0.5rem;
 }
 
-.history-chart-wrap {
-  width: 100%;
-  height: 200px;
-  position: relative;
-}
-
-.history-chart-wrap canvas {
-  display: block;
-}
-
 /* --- Error --- */
 .error {
   background: var(--surface);
@@ -392,28 +382,6 @@ body {
   .pollen-grid {
     grid-template-columns: repeat(5, 1fr);
   }
-}
-
-.chart-grid-line {
-  stroke: var(--border);
-  stroke-width: 0.5;
-}
-
-.chart-axis-label {
-  fill: var(--text-muted);
-  font-size: 10px;
-  font-family: var(--font);
-}
-
-.chart-line {
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.chart-dot {
-  fill: var(--accent);
 }
 
 /* --- Diagramas externos --- */
@@ -1003,3 +971,26 @@ body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg)
 .range { position: relative; height: 8px; background: var(--bg); border: 1px solid var(--grid); }
 .range i { position: absolute; top: -1px; bottom: -1px; background: var(--hot); min-width: 4px; }
 @media (max-width: 520px) { .week .cols { grid-template-columns: 4.4em 24px 3.1em 1fr 3.1em 4.2em; gap: 6px; } .week li { font-size: .78rem; } .week .blow { display: none; } }
+
+.fc-days { margin-top: 14px; }
+
+/* ─── Gráficas de la estación ─────────────────────────────────────────────── */
+.history-card { padding: 10px 10px 4px; }
+.history-readout { display: flex; flex-wrap: wrap; gap: 0 10px; font-family: var(--mono); font-size: .8rem; min-height: 1.5em; margin-bottom: 4px; }
+.history-readout strong { font-family: var(--font); }
+.history-readout .ink { color: var(--text); }
+.history-chart { height: 170px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.history-chart svg { display: block; }
+.history-chart text { font-family: var(--mono); fill: var(--text-muted); font-size: 10px; }
+.history-chart .ylab { text-anchor: end; }
+.history-chart .hour, .history-chart .card { text-anchor: middle; }
+.history-chart .card { fill: var(--text); font-weight: 700; }
+.history-chart .grid { stroke: var(--grid); }
+.history-chart .hourline { stroke: var(--ink); stroke-opacity: .14; }
+.history-chart .cursor { stroke: var(--ink); }
+.history-chart .ridge { stroke-width: 1.8; }
+.ridge.wet { stroke: var(--wet); }
+.ridge.ink { stroke: var(--ink); }
+.ring { fill: none; stroke: var(--grid); }
+.petal { fill: var(--ink); fill-opacity: .25; stroke: var(--ink); }
+.petal.on { fill: var(--hot); fill-opacity: .75; }
