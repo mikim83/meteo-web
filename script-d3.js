@@ -110,14 +110,14 @@
   ];
 
   const HISTORY_SERIES = [
-    { key: 'tempOut', title: 'Temp. exterior', unit: '°C' },
-    { key: 'humidityOut', title: 'Humedad exterior', unit: '%' },
-    { key: 'windSpeed', title: 'Viento', unit: 'km/h' },
-    { key: 'windDeg', title: 'Dirección viento', unit: '°', subtitleKey: 'windDir', windArrows: true },
-    { key: 'pressure', title: 'Presión', unit: 'hPa' },
-    { key: 'tempIn', title: 'Temp. interior', unit: '°C' },
-    { key: 'humidityIn', title: 'Humedad interior', unit: '%' },
-    { key: 'rainDaily', title: 'Lluvia acumulada', unit: 'mm' }
+    { key: 'tempOut', title: 'Temp. exterior', unit: '°C', tone: 'hot' },
+    { key: 'humidityOut', title: 'Humedad exterior', unit: '%', tone: 'wet' },
+    { key: 'windSpeed', title: 'Viento', unit: 'km/h', tone: 'ink' },
+    { key: 'windDeg', title: 'Dirección viento', unit: '°', subtitleKey: 'windDir', windArrows: true, tone: 'ink' },
+    { key: 'pressure', title: 'Presión', unit: 'hPa', tone: 'ink' },
+    { key: 'tempIn', title: 'Temp. interior', unit: '°C', tone: 'hot' },
+    { key: 'humidityIn', title: 'Humedad interior', unit: '%', tone: 'wet' },
+    { key: 'rainDaily', title: 'Lluvia acumulada', unit: 'mm', tone: 'wet' }
   ];
 
   var CACHE_TTL_MS = 10 * 60 * 1000;
@@ -508,8 +508,8 @@
   }
 
   // ─── Próximas 48 horas como perfil topográfico: la temperatura es el relieve ──
-  function renderProfile() {
-    var hrs = fcData.hours.slice(0, 48).filter(function (h) { return h.temp != null; });
+  // span = horas que ocupa cada columna; uid separa los patrones SVG de cada perfil
+  function renderProfile(el, hrs, span, uid) {
     var n = hrs.length;
     if (n < 2) return;
     var STEP = 32, RELIEF = 160, TOP = 34, BASE = TOP + RELIEF, SKY = 26, PROB = 20, WIND = 44;
@@ -532,20 +532,20 @@
       (anyRain ? '<text class="wet unit" x="26" y="' + (RAINTOP + 14) + '">mm</text>' : '') +
       '<text class="unit" x="28" y="' + (WINDTOP + 36) + '">km/h</text>';
 
-    var svg = '<defs><clipPath id="fc-terrain"><path d="' + area + '"/></clipPath>' +
-      '<pattern id="fc-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>';
+    var svg = '<defs><clipPath id="' + uid + '-terrain"><path d="' + area + '"/></clipPath>' +
+      '<pattern id="' + uid + '-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>';
     hrs.forEach(function (h, i) {
-      if (!h.is_day) svg += '<rect x="' + i * STEP + '" y="' + (TOP - 14) + '" width="' + (STEP + 0.5) + '" height="' + (BASE - TOP + 14) + '" fill="url(#fc-hatch)"/>';
+      if (!h.is_day) svg += '<rect x="' + i * STEP + '" y="' + (TOP - 14) + '" width="' + (STEP + 0.5) + '" height="' + (BASE - TOP + 14) + '" fill="url(#' + uid + '-hatch)"/>';
     });
     levels.forEach(function (l) { svg += '<line class="grid" x1="0" x2="' + W + '" y1="' + y(l) + '" y2="' + y(l) + '"/>'; });
-    svg += '<path class="land" d="' + area + '"/><g clip-path="url(#fc-terrain)">';
+    svg += '<path class="land" d="' + area + '"/><g clip-path="url(#' + uid + '-terrain)">';
     for (var k = 1; k <= 12; k++) svg += '<path class="contour" d="' + ridge + '" transform="translate(0 ' + k * 14 + ')"/>';
     svg += '</g><rect class="column" x="0" y="' + (TOP - 14) + '" width="' + STEP + '" height="' + (H - TOP + 14) + '"/>';
     for (var i = 1; i < n; i++) svg += '<line class="hourline" x1="' + i * STEP + '" x2="' + i * STEP + '" y1="' + (TOP - 14) + '" y2="' + H + '"/>';
     svg += '<path class="ridge" d="' + ridge + '"/>';
     hrs.forEach(function (h, i) {
       var cx = x(i), mm = h.precip || 0;
-      if (h.t.slice(11, 13) === '00') {
+      if (i > 0 && h.t.slice(0, 10) !== hrs[i - 1].t.slice(0, 10)) {
         var day = new Date(h.t.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
         svg += '<line class="daybreak" x1="' + i * STEP + '" x2="' + i * STEP + '" y1="8" y2="' + H + '"/><text class="dayname" x="' + (i * STEP + 5) + '" y="12">' + fcEsc(day) + '</text>';
       }
@@ -573,23 +573,22 @@
     });
 
     // La misma información en tabla, para lectores de pantalla
-    var table = '<table><caption>Pronóstico hora a hora</caption><thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Cielo</th><th scope="col">Lluvia</th><th scope="col">Probabilidad</th><th scope="col">Viento</th></tr></thead><tbody>' +
+    var table = '<table><caption>Pronóstico ' + (span > 1 ? 'cada tres horas' : 'hora a hora') + '</caption><thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Cielo</th><th scope="col">Lluvia</th><th scope="col">Probabilidad</th><th scope="col">Viento</th></tr></thead><tbody>' +
       hrs.map(function (h) {
         return '<tr><th scope="row">' + fcWhen(h.t, true) + '</th><td>' + fcNum(h.temp) + ' grados</td><td>' + fcEsc(h.sky.label) + '</td><td>' + fcNum(h.precip || 0, 1) + ' mm</td><td>' + fcNum(h.pop || 0) + ' %</td><td>' + fcEsc(h.wind_dir || '') + ' ' + fcNum(h.wind) + ' km/h</td></tr>';
       }).join('') + '</tbody></table>';
 
-    summaryEl.innerHTML =
-      '<p class="fc-text">' + fcSummaryText(fcData.summary) + '</p>' +
+    el.innerHTML =
       '<p class="readout"></p>' +
       '<div class="profile"><div class="chart">' +
         '<svg class="axis" width="30" height="' + H + '" aria-hidden="true">' + axis + '</svg>' +
-        '<div class="scroll" tabindex="0" role="slider" aria-label="Hora del pronóstico" aria-valuemin="0" aria-valuemax="' + (n - 1) + '">' +
+        '<div class="scroll" tabindex="0" role="slider" aria-label="Hora del pronóstico' + (span > 1 ? ' a 7 días' : '') + '" aria-valuemin="0" aria-valuemax="' + (n - 1) + '">' +
           '<svg class="plot" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>' +
         '</div></div>' +
         '<ul class="legend">' + seen.map(function (s) { return '<li>' + s.icons.map(function (i) { return fcIcon(i, 18); }).join('') + ' ' + s.label + '</li>'; }).join('') + '</ul>' +
       '</div><div class="sr-only">' + table + '</div>';
 
-    var box = summaryEl.querySelector('.scroll'), plot = summaryEl.querySelector('.plot'), read = summaryEl.querySelector('.readout');
+    var box = el.querySelector('.scroll'), plot = el.querySelector('.plot'), read = el.querySelector('.readout');
     var column = plot.querySelector('.column'), marker = plot.querySelector('.marker'), labels = plot.querySelectorAll('.hour');
     var sel = 0;
     function select(i) {
@@ -599,7 +598,7 @@
       marker.setAttribute('cx', x(sel));
       marker.setAttribute('cy', y(h.temp));
       labels.forEach(function (l, k) { l.classList.toggle('on', k === sel); });
-      var parts = ['<strong>' + fcWhen(h.t) + '</strong>', '<span class="hot">' + fcNum(h.temp, 1) + ' °C</span>', '<span>sens. ' + fcNum(h.feels, 1) + '°</span>',
+      var parts = ['<strong>' + fcWhen(h.t) + (h.until ? '–' + h.until : '') + '</strong>', '<span class="hot">' + fcNum(h.temp, 1) + ' °C</span>', '<span>sens. ' + fcNum(h.feels, 1) + '°</span>',
         '<span>' + fcEsc(h.sky.label) + '</span>', '<span class="wet">' + fcNum(h.precip || 0, 1) + ' mm · ' + fcNum(h.pop || 0) + ' % prob.</span>',
         '<span>' + fcEsc(h.wind_dir || '') + ' ' + fcNum(h.wind) + ' km/h, rachas ' + fcNum(h.gust) + '</span>',
         '<span>hum. ' + fcNum(h.hum) + ' %</span>', '<span>nubes ' + fcNum(h.cloud) + ' %</span>', '<span>' + fcNum(h.pressure) + ' hPa</span>',
@@ -625,6 +624,26 @@
     select(0);
   }
 
+  // Junta las horas de tres en tres: lluvia sumada, probabilidad y rachas máximas
+  function fcThreeHours(hours) {
+    var out = [], key = '';
+    hours.filter(function (h) { return h.temp != null; }).forEach(function (h) {
+      var k = h.t.slice(0, 10) + Math.floor(+h.t.slice(11, 13) / 3);
+      if (k !== key) {
+        key = k;
+        out.push(Object.assign({}, h));
+      } else {
+        var b = out[out.length - 1];
+        if ((h.precip || 0) > 0 && !(b.precip > 0)) b.sky = h.sky;
+        b.precip = (b.precip || 0) + (h.precip || 0);
+        if (h.pop != null) b.pop = Math.max(b.pop || 0, h.pop);
+        if (h.gust != null) b.gust = Math.max(b.gust || 0, h.gust);
+      }
+      out[out.length - 1].until = String((+h.t.slice(11, 13) + 1) % 24).padStart(2, '0') + ':00';
+    });
+    return out;
+  }
+
   // ─── 7 días en lista, con la horquilla de temperaturas sobre la semana ──────
   function renderWeek() {
     var days = fcData.days.filter(function (d) { return d.tmin != null && d.tmax != null; });
@@ -632,7 +651,7 @@
     var low = Math.min.apply(null, days.map(function (d) { return d.tmin; }));
     var span = Math.max.apply(null, days.map(function (d) { return d.tmax; })) - low || 1;
     var today = new Date().toLocaleDateString('sv-SE', { timeZone: TIMEZONE });
-    weekEl.innerHTML = '<ol class="week">' + days.map(function (d) {
+    weekEl.querySelector('.fc-days').innerHTML = '<ol class="week">' + days.map(function (d) {
       var date = new Date(d.date + 'T12:00:00');
       var label = d.date === today ? 'Hoy' : date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
       var rain = d.precip > 0;
@@ -668,7 +687,10 @@
   }
 
   function renderForecast() {
-    renderProfile();
+    summaryEl.innerHTML = '<p class="fc-text">' + fcSummaryText(fcData.summary) + '</p><div></div>';
+    renderProfile(summaryEl.lastChild, fcData.hours.slice(0, 48).filter(function (h) { return h.temp != null; }), 1, 'fc48');
+    weekEl.innerHTML = '<div></div><div class="fc-days"></div>';
+    renderProfile(weekEl.firstChild, fcThreeHours(fcData.hours), 3, 'fc7d');
     renderWeek();
     var src = fcData.sources || {};
     var names = [];
@@ -862,399 +884,238 @@
     return String(value);
   }
 
-  function getChartColors() {
-    var s = getComputedStyle(document.body);
-    return {
-      text: s.getPropertyValue('--text-muted').trim() || '#8b9cb3',
-      grid: s.getPropertyValue('--border').trim() || 'rgba(255,255,255,0.08)',
-      line: s.getPropertyValue('--accent').trim() || '#3b9b7a'
-    };
+  // ─── Gráficas de la estación, con el mismo dibujo que el pronóstico ─────────
+  var ST_HEIGHT = 170, ST_AXIS = 20;
+
+  function svgLine(x1, y1, x2, y2, cls) {
+    return '<line class="' + cls + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
   }
 
-  // ─── D3 History Charts ───────────────────────────────────────────────────────
+  // Selección arrastrando el dedo (o con el ratón o las flechas) sin levantarlo.
+  // En CSS la caja lleva touch-action: pan-y, así que deslizar en vertical sigue moviendo la página.
+  function scrub(el, pick, step) {
+    var at = function (e) {
+      var r = el.getBoundingClientRect();
+      pick(e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener('pointerdown', at);
+    el.addEventListener('pointermove', at);
+    el.addEventListener('keydown', function (e) {
+      var d = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[e.key];
+      if (d === undefined) return;
+      e.preventDefault();
+      step(d);
+    });
+  }
+
+  function stationText(series, v) {
+    if (v == null) return '—';
+    if (series.unit === '%') return Math.round(v) + ' %';
+    return fcNum(v, 1) + ' ' + series.unit;
+  }
+
+  function niceStep(raw) {
+    var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+
+  // Noche según la hora de salida y puesta del sol en la estación
+  function nightFlags(history) {
+    var rs = solarCalc(new Date(), COORDS.lat, COORDS.lon).riseSet;
+    return history.map(function (r) {
+      if (!rs) return false;
+      var h = parseInt(r.time, 10) + parseInt(r.time.slice(r.time.indexOf(':') + 1), 10) / 60;
+      return h < rs.rise || h > rs.set;
+    });
+  }
+
+  // Con una lectura por minuto la línea es un borrón: media cada 10 minutos.
+  // El último punto es la lectura actual, sin promediar, igual que la de la cabecera.
+  function tenMinutes(values, history) {
+    var out = { values: [], history: [] };
+    var end = values.length - 1;
+    for (var from = end % 10; from < end; from += 10) {
+      var part = values.slice(Math.max(0, from - 10), from).filter(function (v) { return v != null; });
+      if (!from) continue;
+      out.values.push(part.length ? part.reduce(function (a, b) { return a + b; }, 0) / part.length : null);
+      out.history.push(history[from - 1]);
+    }
+    out.values.push(values[end]);
+    out.history.push(history[end]);
+    return out;
+  }
+
+  function drawSeries(wrap, readout, series, idx, values, history, night) {
+    var W = Math.round(wrap.getBoundingClientRect().width) || 300;
+    var bins = tenMinutes(values, history), nightAt = {};
+    history.forEach(function (r, j) { nightAt[r.time] = night[j]; });
+    values = bins.values;
+    var H = ST_HEIGHT, BASE = H - ST_AXIS, TOP = 8, LEFT = 34, n = values.length;
+    var valid = values.filter(function (v) { return v != null; });
+    var min = Math.min.apply(null, valid), max = Math.max.apply(null, valid);
+    var lo, hi;
+    if (series.unit === '%') { lo = 0; hi = 100; }
+    else if (series.unit === 'km/h' || series.unit === 'mm') { lo = 0; hi = Math.max(max * 1.15, series.unit === 'mm' ? 2 : 5); }
+    else { var pad = (max - min) * 0.15 || 1; lo = min - pad * 2; hi = max + pad; }
+    var x = function (i) { return LEFT + (n > 1 ? i / (n - 1) : 0) * (W - LEFT); };
+    var y = function (v) { return BASE - (v - lo) / (hi - lo) * (BASE - TOP); };
+
+    var ridge = '';
+    values.forEach(function (v, i) {
+      if (v != null) ridge += (ridge ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+    });
+    var first = values.findIndex(function (v) { return v != null; });
+    var last = n - 1;
+    while (values[last] == null) last--;
+    var area = ridge + 'L' + x(last).toFixed(1) + ' ' + BASE + 'L' + x(first).toFixed(1) + ' ' + BASE + 'Z';
+    var id = 'st' + idx;
+
+    var svg = '<defs><path id="' + id + '-r" d="' + ridge + '"/><clipPath id="' + id + '-c"><path d="' + area + '"/></clipPath>' +
+      '<pattern id="' + id + '-h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>';
+    var from = null;
+    for (var i = 0; i <= n; i++) {
+      if (i < n && nightAt[bins.history[i].time]) { if (from === null) from = i; }
+      else if (from !== null) {
+        svg += '<rect x="' + x(from) + '" y="' + TOP + '" width="' + (x(i - 1) - x(from)) + '" height="' + (BASE - TOP) + '" fill="url(#' + id + '-h)"/>';
+        from = null;
+      }
+    }
+    var step = niceStep((hi - lo) / 4), dec = step < 1 ? (step < 0.2 ? 2 : 1) : 0;
+    for (var l = Math.ceil(lo / step) * step; l <= hi + 1e-9; l += step) {
+      if (y(l) < TOP + 3) continue;
+      svg += svgLine(LEFT, y(l), W, y(l), 'grid') + '<text class="ylab" x="' + (LEFT - 4) + '" y="' + (y(l) + 4) + '">' + fcNum(l, dec) + '</text>';
+    }
+    svg += '<path class="land" d="' + area + '"/><g clip-path="url(#' + id + '-c)">';
+    for (var k = 1; series.key !== 'windSpeed' && k <= 8; k++) svg += '<use class="contour" href="#' + id + '-r" y="' + k * 14 + '"/>';
+    svg += '</g><use class="ridge ' + series.tone + '" href="#' + id + '-r"/>';
+
+    var every = W < 250 ? 6 : 4;
+    // Marcas de hora: se colocan según su posición en la serie completa
+    var at = function (j) { return LEFT + j / Math.max(1, history.length - 1) * (W - LEFT); };
+    history.forEach(function (r, j) {
+      var h = parseInt(r.time, 10);
+      if (!/:00/.test(r.time) || h % every) return;
+      svg += svgLine(at(j), TOP, at(j), BASE, h === 0 ? 'daybreak' : 'hourline');
+      if (at(j) > LEFT + 8 && at(j) < W - 10) svg += '<text class="hour" x="' + at(j) + '" y="' + (H - 6) + '">' + String(h).padStart(2, '0') + 'h</text>';
+    });
+    svg += svgLine(LEFT, TOP, LEFT, BASE, 'cursor') + '<circle class="marker" r="4.5"/>';
+
+    wrap.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>';
+    var cursor = wrap.querySelector('.cursor'), marker = wrap.querySelector('.marker');
+    var sel = last;
+    function select(j) {
+      sel = Math.max(first, Math.min(last, j));
+      var v = values[sel];
+      cursor.setAttribute('x1', x(sel));
+      cursor.setAttribute('x2', x(sel));
+      marker.style.display = v == null ? 'none' : '';
+      if (v != null) { marker.setAttribute('cx', x(sel)); marker.setAttribute('cy', y(v)); }
+      readout.innerHTML = '<strong>' + fcEsc(bins.history[sel].time) + '</strong> <span class="' + series.tone + '">' + stationText(series, v) + '</span>';
+      wrap.setAttribute('aria-valuenow', sel);
+      wrap.setAttribute('aria-valuetext', bins.history[sel].time + ': ' + stationText(series, v));
+    }
+    wrap.setAttribute('aria-valuemax', n - 1);
+    select(last);
+    wrap._select = select;
+    wrap._pick = function (px) { select(Math.round((px - LEFT) / (W - LEFT) * (n - 1))); };
+    wrap._step = function (d) { select(sel + d); };
+  }
+
+  // Rosa de los vientos: cuánto tiempo ha soplado de cada dirección
+  var ROSE_NAMES = ['Tramuntana', 'Gregal', 'Llevant', 'Xaloc', 'Migjorn', 'Llebeig', 'Ponent', 'Mestral'];
+  var ROSE_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+
+  function drawRose(wrap, readout, values, subtitle) {
+    var W = Math.round(wrap.getBoundingClientRect().width) || 300, H = ST_HEIGHT;
+    var cx = W / 2, cy = H / 2, R = Math.min(cx, cy) - 16;
+    var counts = [0, 0, 0, 0, 0, 0, 0, 0], total = 0;
+    values.forEach(function (v) {
+      if (v == null) return;
+      counts[Math.round((((v % 360) + 360) % 360) / 45) % 8]++;
+      total++;
+    });
+    var top = Math.max.apply(null, counts) || 1;
+    var pt = function (deg, r) { return (cx + Math.sin(deg * Math.PI / 180) * r).toFixed(1) + ' ' + (cy - Math.cos(deg * Math.PI / 180) * r).toFixed(1); };
+    var svg = '';
+    [0.25, 0.5, 0.75, 1].forEach(function (f) { svg += '<circle class="ring" cx="' + cx + '" cy="' + cy + '" r="' + R * f + '"/>'; });
+    for (var s = 0; s < 8; s++) {
+      var p = pt(s * 45, R).split(' ');
+      svg += svgLine(cx, cy, p[0], p[1], 'grid');
+      var t = pt(s * 45, R + 9).split(' ');
+      svg += '<text class="card" x="' + t[0] + '" y="' + (+t[1] + 4) + '">' + ROSE_POINTS[s] + '</text>';
+    }
+    counts.forEach(function (c, i) {
+      if (!c) return;
+      var r = c / top * R;
+      svg += '<path class="petal" data-s="' + i + '" d="M' + cx + ' ' + cy + 'L' + pt(i * 45 - 22.5, r) + 'A' + r + ' ' + r + ' 0 0 1 ' + pt(i * 45 + 22.5, r) + 'Z"/>';
+    });
+    wrap.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + svg + '</svg>';
+    var petals = wrap.querySelectorAll('.petal');
+    var sel = counts.indexOf(top);
+    function select(i, initial) {
+      sel = ((i % 8) + 8) % 8;
+      petals.forEach(function (p) { p.classList.toggle('on', +p.dataset.s === sel); });
+      var text = ROSE_NAMES[sel] + ' (' + ROSE_POINTS[sel] + ') · ' + Math.round(counts[sel] / (total || 1) * 100) + ' % del tiempo';
+      readout.innerHTML = initial && subtitle ? '<strong>Ahora ' + fcEsc(subtitle.replace(/W/g, 'O')) + '</strong> <span>más frecuente: ' + ROSE_POINTS[sel] + '</span>' : '<strong>' + text + '</strong>';
+      wrap.setAttribute('aria-valuenow', sel);
+      wrap.setAttribute('aria-valuetext', text);
+    }
+    wrap.setAttribute('aria-valuemax', 7);
+    select(sel, true);
+    wrap._pick = function (px, py) {
+      select(Math.round((Math.atan2(px - cx, cy - py) * 180 / Math.PI + 360) / 45));
+    };
+    wrap._step = function (d) { if (isFinite(d)) select(sel + d); };
+  }
 
   function renderHistoryCharts(history) {
     if (!history || history.length === 0) return;
     historySectionEl.hidden = false;
     historyGridEl.innerHTML = '';
-    var colors = getChartColors();
 
-    // Pass 1 (write): build and append every card up front, no reads in between.
+    // Primero todas las tarjetas; se miden y dibujan después, de una vez
     var items = [];
     HISTORY_SERIES.forEach(function (series, idx) {
       var values = history.map(function (r) {
         var v = r[series.key];
         return (v != null && !isNaN(v)) ? v : null;
       });
-      var hasData = values.some(function (v) { return v != null; });
-      if (!hasData) return;
-
-      var isWindDir = series.windArrows === true;
-
+      if (!values.some(function (v) { return v != null; })) return;
       var card = document.createElement('div');
       card.className = 'history-card';
-      var subtitle = series.subtitleKey && history[history.length - 1]
-        ? history[history.length - 1][series.subtitleKey] : '';
-      card.innerHTML =
-        '<div class="history-card-title">' + series.title + '</div>' +
-        (subtitle ? '<div class="history-card-subtitle">' + subtitle + '</div>' : '') +
-        '<div class="history-chart-wrap" id="history-wrap-' + idx + '"></div>';
+      card.innerHTML = '<div class="history-card-title">' + series.title + '</div><p class="history-readout"></p>' +
+        '<div class="history-chart" tabindex="0" role="slider" aria-label="' + series.title + ', últimas 24 horas" aria-valuemin="0"></div>';
       historyGridEl.appendChild(card);
-
-      items.push({ series: series, idx: idx, values: values, isWindDir: isWindDir });
+      var wrap = card.querySelector('.history-chart');
+      scrub(wrap, function (px, py) { if (wrap._pick) wrap._pick(px, py); }, function (d) { if (wrap._step) wrap._step(d); });
+      items.push({ series: series, idx: idx, values: values, wrap: wrap, readout: card.querySelector('.history-readout') });
     });
 
-    // Defer rendering until the cards are in DOM
-    requestAnimationFrame(function () {
-      // Pass 2 (read): measure every wrap together, before any chart writes to the DOM.
-      items.forEach(function (item) {
-        var wrap = document.getElementById('history-wrap-' + item.idx);
-        if (!wrap) return;
-        var rect = wrap.getBoundingClientRect();
-        item.wrap = wrap;
-        item.totalW = rect.width || 300;
-        item.totalH = rect.height || 200;
-      });
-
-      // Pass 3 (write): build every chart using the cached measurements.
-      items.forEach(function (item) {
-        var series = item.series, isWindDir = item.isWindDir, values = item.values;
-        var wrap = item.wrap;
-        if (!wrap) return;
-
-        var totalW = item.totalW;
-        var totalH = item.totalH;
-        var margin = { top: 8, right: 8, bottom: 20, left: isWindDir ? 4 : 30 };
-        var width = totalW - margin.left - margin.right;
-        var height = totalH - margin.top - margin.bottom;
-        var n = history.length;
-
-        // X scale (index-based)
-        var xScale = d3.scaleLinear().domain([0, n - 1]).range([0, width]);
-
-        // Y scale
-        var validVals = values.filter(function (v) { return v != null; });
-        var yMin, yMax;
-        if (isWindDir) {
-          yMin = 0; yMax = 1;
-        } else if (series.unit === '%') {
-          yMin = 0; yMax = 100;
+    var night = nightFlags(history);
+    var width = 0;
+    function draw() {
+      if (!items.length) return;
+      var w = Math.round(items[0].wrap.getBoundingClientRect().width);
+      if (!w || w === width) return;
+      width = w;
+      items.forEach(function (it) {
+        if (it.series.windArrows) {
+          var last = history[history.length - 1];
+          drawRose(it.wrap, it.readout, it.values, last && last.windDir);
         } else {
-          var vMin = d3.min(validVals);
-          var vMax = d3.max(validVals);
-          var pad = (vMax - vMin) * 0.1 || 1;
-          yMin = vMin - pad;
-          yMax = vMax + pad;
-        }
-        var yScale = d3.scaleLinear().domain([yMin, yMax]).range([height, 0]);
-
-        // Build SVG
-        var svgEl = d3.select(wrap).append('svg')
-          .attr('width', '100%')
-          .attr('height', totalH)
-          .attr('viewBox', '0 0 ' + totalW + ' ' + totalH)
-          .attr('preserveAspectRatio', 'none');
-
-        var g = svgEl.append('g')
-          .attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
-
-        // Determine X tick step from pixel width
-        var step = totalW < 400 ? 6 : totalW < 600 ? 3 : 2;
-
-        // Collect X tick positions (indices where time is HH:00 and H % step === 0)
-        var xTicks = [];
-        history.forEach(function (r, i) {
-          var label = r.time;
-          if (!label) return;
-          var colon = label.indexOf(':');
-          if (colon < 0) return;
-          if (parseInt(label.slice(colon + 1), 10) !== 0) return;
-          var h = parseInt(label.slice(0, colon), 10);
-          if (h % step === 0) xTicks.push({ i: i, label: label.slice(0, colon + 3) });
-        });
-
-        // Grid horizontal lines (from Y axis, skip for windDir)
-        if (!isWindDir) {
-          var yAxisTicks = yScale.ticks(5);
-          yAxisTicks.forEach(function (t) {
-            g.append('line')
-              .attr('x1', 0).attr('y1', yScale(t))
-              .attr('x2', width).attr('y2', yScale(t))
-              .attr('stroke', colors.grid)
-              .attr('stroke-width', 1);
-          });
-        }
-
-        if (isWindDir) {
-          // Rosa de los vientos — barras radiales por frecuencia de dirección
-          var sectors = 8;
-          var sectorAngle = 360 / sectors;
-          var counts = new Array(sectors).fill(0);
-          values.forEach(function (v) {
-            if (v == null) return;
-            var s = Math.round(((v % 360) + 360) / sectorAngle) % sectors;
-            counts[s]++;
-          });
-          var maxCount = d3.max(counts) || 1;
-          var cx2 = width / 2;
-          var cy2 = height / 2;
-          var maxR = Math.min(cx2, cy2) - 18;
-          var roseG = g.append('g').attr('transform', 'translate(' + cx2 + ',' + cy2 + ')');
-          var cardinals = ['N','NE','E','SE','S','SW','W','NW'];
-          var roseColors = ['#5b9bd5','#6ab187','#4caf6e','#f0b429','#e07b39','#d94f4f','#9b59b6','#7090c0'];
-
-          // Círculos de referencia (25%, 50%, 75%, 100%)
-          [0.25, 0.5, 0.75, 1].forEach(function (f) {
-            roseG.append('circle')
-              .attr('r', maxR * f)
-              .attr('fill', 'none')
-              .attr('stroke', colors.grid)
-              .attr('stroke-width', 1);
-          });
-          // Líneas de ejes
-          cardinals.forEach(function (_, si) {
-            var angle = (si * sectorAngle - 90) * Math.PI / 180;
-            roseG.append('line')
-              .attr('x1', 0).attr('y1', 0)
-              .attr('x2', Math.cos(angle) * maxR)
-              .attr('y2', Math.sin(angle) * maxR)
-              .attr('stroke', colors.grid)
-              .attr('stroke-width', 1);
-          });
-          var windNames = ['Tramuntana','Gregal','Llevant','Xaloc','Migjorn','Llebeig','Ponent','Mestral'];
-
-          // Tooltip element
-          var roseTooltip = d3.select(wrap).append('div')
-            .style('position', 'absolute')
-            .style('pointer-events', 'none')
-            .style('background', 'var(--surface)')
-            .style('border', '1px solid ' + colors.line)
-            .style('border-radius', '6px')
-            .style('padding', '5px 10px')
-            .style('font-size', '12px')
-            .style('font-family', 'JetBrains Mono, monospace')
-            .style('font-weight', '600')
-            .style('color', colors.text)
-            .style('white-space', 'nowrap')
-            .style('opacity', '0')
-            .style('transition', 'opacity 0.15s');
-
-          // Barras por sector
-          counts.forEach(function (c, si) {
-            if (c === 0) return;
-            var r = (c / maxCount) * maxR;
-            var startAngle = (si * sectorAngle - sectorAngle / 2 - 90) * Math.PI / 180;
-            var endAngle   = (si * sectorAngle + sectorAngle / 2 - 90) * Math.PI / 180;
-            var arc = d3.arc()
-              .innerRadius(0)
-              .outerRadius(r)
-              .startAngle(startAngle + Math.PI / 2)
-              .endAngle(endAngle + Math.PI / 2);
-            var pct = Math.round((c / values.filter(function(v){return v!=null;}).length) * 100);
-            roseG.append('path')
-              .attr('d', arc())
-              .attr('fill', roseColors[si])
-              .attr('opacity', 0.85)
-              .style('cursor', 'pointer')
-              .on('mouseenter', function (event) {
-                var wrapRect = wrap.getBoundingClientRect();
-                var ex = event.clientX - wrapRect.left + 10;
-                var ey = event.clientY - wrapRect.top - 10;
-                roseTooltip
-                  .html('<span style="color:' + roseColors[si] + '">' + windNames[si] + '</span> (' + cardinals[si] + ')' +
-                        '<br><span style="font-weight:400;font-size:11px">' + pct + '% del temps</span>')
-                  .style('left', ex + 'px')
-                  .style('top', ey + 'px')
-                  .style('opacity', '1');
-              })
-              .on('mousemove', function (event) {
-                var wrapRect = wrap.getBoundingClientRect();
-                roseTooltip
-                  .style('left', (event.clientX - wrapRect.left + 10) + 'px')
-                  .style('top', (event.clientY - wrapRect.top - 10) + 'px');
-              })
-              .on('mouseleave', function () {
-                roseTooltip.style('opacity', '0');
-              });
-          });
-          // Etiquetas cardinales
-          cardinals.forEach(function (lbl, si) {
-            var angle = (si * sectorAngle - 90) * Math.PI / 180;
-            var labelR = maxR + 13;
-            roseG.append('text')
-              .attr('x', Math.cos(angle) * labelR)
-              .attr('y', Math.sin(angle) * labelR + 4)
-              .attr('text-anchor', 'middle')
-              .attr('font-size', '10')
-              .attr('font-weight', '700')
-              .attr('font-family', 'JetBrains Mono, monospace')
-              .attr('fill', roseColors[si])
-              .text(lbl);
-          });
-
-        } else {
-          // X tick labels
-          xTicks.forEach(function (t) {
-            g.append('text')
-              .attr('x', xScale(t.i))
-              .attr('y', height + 15)
-              .attr('text-anchor', 'middle')
-              .attr('font-size', '10')
-              .attr('font-family', 'JetBrains Mono, monospace')
-              .attr('fill', colors.text)
-              .text(t.label);
-          });
-
-          var lineData = values.map(function (v, i) { return { i: i, v: v }; });
-
-          // Area fill
-          var area = d3.area()
-            .defined(function (d) { return d.v != null; })
-            .x(function (d) { return xScale(d.i); })
-            .y0(height)
-            .y1(function (d) { return yScale(d.v); })
-            .curve(d3.curveCatmullRom.alpha(0.5));
-
-          g.append('path')
-            .datum(lineData)
-            .attr('d', area)
-            .attr('fill', colors.line + '18');
-
-          if (series.unit === '°C') {
-            // Color según la temperatura: un único path con degradado vertical
-            // (antes, una línea SVG por lectura: ~1.440 elementos por gráfica).
-            var gradId = 'temp-grad-' + item.idx;
-            var grad = svgEl.append('defs').append('linearGradient')
-              .attr('id', gradId)
-              .attr('gradientUnits', 'userSpaceOnUse')
-              .attr('x1', 0).attr('x2', 0)
-              .attr('y1', yScale(yMax)).attr('y2', yScale(yMin));
-            for (var k = 0; k <= 10; k++) {
-              var tv = yMax - (yMax - yMin) * k / 10;
-              grad.append('stop').attr('offset', (k * 10) + '%').attr('stop-color', tempColor(tv));
-            }
-            g.append('path')
-              .datum(lineData)
-              .attr('d', d3.line()
-                .defined(function (d) { return d.v != null; })
-                .x(function (d) { return xScale(d.i); })
-                .y(function (d) { return yScale(d.v); }))
-              .attr('fill', 'none')
-              .attr('stroke', 'url(#' + gradId + ')')
-              .attr('stroke-width', 1.5)
-              .attr('stroke-linejoin', 'round')
-              .attr('stroke-linecap', 'round');
-          } else {
-            var line = d3.line()
-              .defined(function (d) { return d.v != null; })
-              .x(function (d) { return xScale(d.i); })
-              .y(function (d) { return yScale(d.v); })
-              .curve(d3.curveCatmullRom.alpha(0.5));
-
-            g.append('path')
-              .datum(lineData)
-              .attr('d', line)
-              .attr('fill', 'none')
-              .attr('stroke', colors.line)
-              .attr('stroke-width', 1.5);
-          }
-
-          // Y axis labels (left, max 5 ticks). Rango muy estrecho (p.ej. temp.
-          // interior variando 2°C en un día) hace que D3 elija un paso
-          // fraccionario (0.5, 0.2...) — redondear siempre a entero con
-          // Math.round producía etiquetas duplicadas ("33°/33°", "32°/32°",
-          // bug real detectado 2026-08-08). Usamos tantos decimales como
-          // pida el paso real entre ticks, no un redondeo fijo.
-          var yTicks = yScale.ticks(5);
-          var yTickStep = yTicks.length > 1 ? Math.abs(yTicks[1] - yTicks[0]) : 1;
-          var yDecimals = yTickStep < 1 ? (yTickStep < 0.2 ? 2 : 1) : 0;
-          yTicks.forEach(function (t) {
-            var label;
-            if (series.unit === '°C') label = t.toFixed(yDecimals) + '°';
-            else if (series.unit === '%') label = t.toFixed(yDecimals) + '%';
-            else label = t.toFixed(yDecimals);
-            g.append('text')
-              .attr('x', -4)
-              .attr('y', yScale(t) + 4)
-              .attr('text-anchor', 'end')
-              .attr('font-size', '10')
-              .attr('font-family', 'JetBrains Mono, monospace')
-              .attr('fill', colors.text)
-              .text(label);
-          });
-
-          // Tooltip overlay
-          var tooltipLine = g.append('line')
-            .attr('y1', 0).attr('y2', height)
-            .attr('stroke', colors.text)
-            .attr('stroke-width', 1)
-            .attr('stroke-dasharray', '3,3')
-            .attr('opacity', 0)
-            .attr('pointer-events', 'none');
-
-          var tooltipDot = g.append('circle')
-            .attr('r', 4)
-            .attr('fill', colors.line)
-            .attr('stroke', colors.text)
-            .attr('stroke-width', 1.5)
-            .attr('opacity', 0)
-            .attr('pointer-events', 'none');
-
-          var tooltipBox = g.append('g').attr('opacity', 0).attr('pointer-events', 'none');
-          var tooltipRect = tooltipBox.append('rect')
-            .attr('rx', 4).attr('ry', 4)
-            .attr('fill', 'var(--surface)')
-            .attr('stroke', colors.line)
-            .attr('stroke-width', 1);
-          var tooltipText = tooltipBox.append('text')
-            .attr('font-size', '11')
-            .attr('font-family', 'JetBrains Mono, monospace')
-            .attr('font-weight', '600')
-            .attr('fill', colors.text);
-
-          svgEl.append('rect')
-            .attr('width', totalW).attr('height', totalH)
-            .attr('fill', 'none')
-            .attr('pointer-events', 'all')
-            .on('mousemove', function (event) {
-              var mx = (event.offsetX || d3.pointer(event, this)[0]) - margin.left;
-              var idx0 = Math.round(xScale.invert(mx));
-              idx0 = Math.max(0, Math.min(n - 1, idx0));
-              var v = values[idx0];
-              if (v == null) return;
-              var cx = xScale(idx0);
-              var cy = yScale(v);
-              var labelStr;
-              if (series.unit === '°C') labelStr = v.toFixed(1) + '\u00a0°C';
-              else if (series.unit === '%') labelStr = Math.round(v) + '%';
-              else if (series.unit === 'km/h' || series.unit === 'hPa' || series.unit === 'mm') labelStr = v.toFixed(1) + ' ' + series.unit;
-              else labelStr = v.toFixed(1);
-              var timeLabel = history[idx0] ? history[idx0].time : '';
-              var fullLabel = timeLabel ? timeLabel + '  ' + labelStr : labelStr;
-              tooltipLine.attr('x1', cx).attr('x2', cx).attr('opacity', 0.6);
-              tooltipDot.attr('cx', cx).attr('cy', cy).attr('opacity', 1);
-              tooltipText.text(fullLabel);
-              var bbox = tooltipText.node().getBBox();
-              var pad = 5;
-              var bw = bbox.width + pad * 2;
-              var bh = bbox.height + pad * 2;
-              var bx = cx + 8;
-              if (bx + bw > width) bx = cx - bw - 8;
-              var by = Math.max(0, cy - bh / 2);
-              if (by + bh > height) by = height - bh;
-              tooltipRect.attr('x', bx).attr('y', by).attr('width', bw).attr('height', bh);
-              tooltipText.attr('x', bx + pad).attr('y', by + pad + bbox.height - 2);
-              tooltipBox.attr('opacity', 1);
-            })
-            .on('mouseleave', function () {
-              tooltipLine.attr('opacity', 0);
-              tooltipDot.attr('opacity', 0);
-              tooltipBox.attr('opacity', 0);
-            });
+          drawSeries(it.wrap, it.readout, it.series, it.idx, it.values, history, night);
         }
       });
-    });
+    }
+    requestAnimationFrame(draw);
+    if (window.ResizeObserver && items.length) {
+      if (historyObserver) historyObserver.disconnect();
+      historyObserver = new ResizeObserver(function () { requestAnimationFrame(draw); });
+      historyObserver.observe(items[0].wrap);
+    }
   }
+  var historyObserver = null;
 
   function datePath(d) {
     var y = d.getFullYear();
