@@ -658,7 +658,7 @@
 
   // Junta las horas de tres en tres: lluvia sumada, probabilidad y rachas máximas
   function fcThreeHours(hours) {
-    var out = [], key = '';
+    var out = [], key = '', peaks = {};
     hours.filter(function (h) { return h.temp != null; }).forEach(function (h) {
       var k = h.t.slice(0, 10) + Math.floor(+h.t.slice(11, 13) / 3);
       if (k !== key) {
@@ -672,6 +672,19 @@
         if (h.gust != null) b.gust = Math.max(b.gust || 0, h.gust);
       }
       out[out.length - 1].until = String((+h.t.slice(11, 13) + 1) % 24).padStart(2, '0') + ':00';
+    });
+    // cada tramo que contiene la máxima o la mínima de su día muestra ese valor
+    hours.forEach(function (h) {
+      if (h.temp == null) return;
+      var day = h.t.slice(0, 10), p = peaks[day] || (peaks[day] = { min: h, max: h });
+      if (h.temp < p.min.temp) p.min = h;
+      if (h.temp > p.max.temp) p.max = h;
+    });
+    out.forEach(function (b) {
+      var p = peaks[b.t.slice(0, 10)];
+      [p.min, p.max].forEach(function (h) {
+        if (Math.floor(+h.t.slice(11, 13) / 3) === Math.floor(+b.t.slice(11, 13) / 3)) { b.temp = h.temp; b.feels = h.feels; }
+      });
     });
     return out;
   }
@@ -735,7 +748,7 @@
     if (src.arome && src.arome.ok) names.push('Météo-France (AROME)');
     if (src['open-meteo'] && src['open-meteo'].ok) names.push('Open-Meteo');
     var upd = fcData.updated ? new Date(fcData.updated).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
-    fcSourcesEl.textContent = 'Fuentes: ' + names.join(' · ') + (upd ? ' · actualizado a las ' + upd : '') + '. Cielo y probabilidad de lluvia: AEMET. Cantidad de lluvia: media de los modelos ECMWF, ICON y AROME. Pronóstico orientativo; los avisos oficiales están en AEMET y Meteocat.';
+    fcSourcesEl.textContent = 'Fuentes: ' + names.join(' · ') + (upd ? ' · actualizado a las ' + upd : '') + '. Cielo, probabilidad de lluvia, máximas y mínimas: AEMET; la curva hora a hora se ajusta a ellas. Cantidad de lluvia: media de los modelos ECMWF, ICON y AROME. Pronóstico orientativo; los avisos oficiales están en AEMET y Meteocat.';
   }
 
   function initForecastTabs() {

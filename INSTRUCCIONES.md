@@ -35,9 +35,12 @@ Hay dos pestañas:
 | Dato | Fuente |
 |---|---|
 | Estado del cielo, probabilidad de lluvia, máximas y mínimas | AEMET (predicción oficial de Cerdanyola del Vallès) |
-| Temperatura y viento de las primeras ~57 horas | Météo-France AROME (1,5 km) |
+| Temperatura hora a hora de los primeros dos días, aproximadamente | AEMET |
+| Viento de las primeras ~57 horas, y temperatura donde ya no llega AEMET | Météo-France AROME (1,5 km) |
 | Cantidad de lluvia | Media de ECMWF IFS, DWD ICON-EU y AROME |
 | Resto de variables y días lejanos | Open-Meteo |
+
+La curva de temperatura de cada día completo se ajusta para que su máxima y su mínima sean las de AEMET, las mismas de la lista de 7 días.
 
 Si AEMET marca lluvia o tormenta en una hora pero la media de los modelos no ve nada de agua (menos de 0,2 mm), el icono pasa a cielo nuboso. La probabilidad de AEMET se conserva y se ve al seleccionar la hora.
 
