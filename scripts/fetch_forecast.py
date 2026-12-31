@@ -3,14 +3,17 @@
 
 Fuentes:
   - AEMET (XML público del municipio 08266, Cerdanyola del Vallès): estado del
-    cielo, probabilidad de lluvia y de tormenta, temperaturas máx/mín de 7 días.
+    cielo, probabilidad de lluvia y de tormenta, temperatura horaria (~2 días) y
+    máx/mín de 7 días.
   - Météo-France AROME HD (vía Open-Meteo, ~57 h): temperatura, viento y rachas
-    con resolución de 1,5 km.
+    con resolución de 1,5 km (la temperatura, solo donde no llega la de AEMET).
   - Lluvia (mm): media por hora de ECMWF IFS (9 km, 7 días), DWD ICON-EU (~5 días)
     y AROME HD (~57 h) mientras haya datos de cada uno. Así un solo modelo que
     discrepe del resto no decide la cantidad de lluvia.
   - Open-Meteo, modelo combinado (7 días): el resto de variables (UV, nubosidad,
     isoterma de 0 °C, presión...) y todo lo que las otras fuentes no cubren.
+
+Además apunta una vez al día lo que pronostica cada fuente (ver verify_forecast.py).
 
 Se ejecuta por cron cada 30 minutos. Si una fuente falla se sigue con las demás;
 si todas fallan no se toca el fichero anterior.
@@ -29,6 +32,8 @@ from urllib.request import Request, urlopen
 
 BASE = "/data/meteo/"
 OUT = BASE + "forecast.json"
+# Registro de pronósticos, fuera de la raíz web
+HISTORY = os.path.expanduser("~/.local/share/meteo/pronosticos.csv")
 LAT, LON = 41.4911, 2.1401
 AEMET_ID = "08266"
 TZ = ZoneInfo("Europe/Madrid")
@@ -213,6 +218,78 @@ def hourly_rows(data):
     return rows
 
 
+def full_days(rows):
+    """Mín/máx de cada día con las 24 horas completas: {"YYYY-MM-DD": (tmin, tmax)}."""
+    temps = {}
+    for t, row in rows.items():
+        if row.get("temperature_2m") is not None:
+            temps.setdefault(t[:10], []).append(row["temperature_2m"])
+    return {d: (round(min(v), 1), round(max(v), 1)) for d, v in temps.items() if len(v) >= 23}
+
+
+def fit_to_daily(hours, daily):
+    """Ajusta la curva horaria para que la mín/máx de cada día completo sea la de AEMET (la de la tabla).
+
+    En la hora más fría y la más cálida de cada día se aplica la diferencia con AEMET, y entre ellas se
+    reparte de forma gradual para no dejar escalones. El día en curso, al que le faltan horas, no se toca.
+    """
+    by_date = {}
+    for i, hr in enumerate(hours):
+        if hr["temp"] is not None:
+            by_date.setdefault(hr["t"][:10], []).append(i)
+    anchors, limits = {}, {}  # hora -> corrección; día -> (mín, máx)
+    for date, idx in by_date.items():
+        tmin, tmax = daily.get(date, {}).get("tmin"), daily.get(date, {}).get("tmax")
+        if len(idx) < 23 or tmin is None or tmax is None:
+            anchors[idx[-1]] = 0.0
+            continue
+        limits[date] = (tmin, tmax)
+        low = min(idx, key=lambda i: hours[i]["temp"])
+        high = max(idx, key=lambda i: hours[i]["temp"])
+        anchors[low], anchors[high] = tmin - hours[low]["temp"], tmax - hours[high]["temp"]
+    points = sorted(anchors)
+    for i, h in enumerate(hours):
+        if h["t"][:10] not in limits or h["temp"] is None:
+            continue
+        before = max((p for p in points if p <= i), default=points[0])
+        after = min((p for p in points if p >= i), default=points[-1])
+        part = (i - before) / (after - before) if after != before else 0
+        delta = anchors[before] + (anchors[after] - anchors[before]) * part
+        tmin, tmax = limits[h["t"][:10]]
+        temp = round(min(tmax, max(tmin, h["temp"] + delta)), 1)
+        if temp == h["temp"]:
+            continue
+        if h["feels"] is not None:
+            h["feels"] = round(h["feels"] + temp - h["temp"], 1)
+        h["temp"] = temp
+        h["src"]["temp"] += " (ajustada a AEMET)"
+
+
+def log_forecast(now, sources_days):
+    """Apunta una vez al día (a partir de las 7) la mín/máx que da cada fuente para cada día."""
+    today = now.strftime("%Y-%m-%d")
+    if now.hour < 7:
+        return
+    try:
+        if os.path.exists(HISTORY):
+            with open(HISTORY, encoding="utf-8") as f:
+                if any(line.startswith(today + ",") for line in f):
+                    return
+        lines = []
+        for source, days in sources_days.items():
+            for date, (tmin, tmax) in sorted(days.items()):
+                if date < today or tmin is None or tmax is None:
+                    continue
+                lead = (datetime.strptime(date, "%Y-%m-%d") - datetime.strptime(today, "%Y-%m-%d")).days
+                lines.append(f"{today},{date},{lead},{source},{tmin},{tmax}\n")
+        os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
+        new = not os.path.exists(HISTORY)
+        with open(HISTORY, "a", encoding="utf-8") as f:
+            f.write(("hecho,dia,antelacion,fuente,tmin,tmax\n" if new else "") + "".join(lines))
+    except OSError as e:
+        log(f"no se pudo apuntar el pronóstico: {e}")
+
+
 # --------------------------------------------------------------- fusión ----
 
 def rain_windows(hrs):
@@ -303,6 +380,9 @@ def build():
         is_day = bool(b.get("is_day", 1))
         use_arome = a.get("temperature_2m") is not None
         temp = a.get("temperature_2m") if use_arome else b.get("temperature_2m")
+        temp_src = "AROME" if use_arome else "Open-Meteo"
+        if m.get("temp") is not None:  # la misma fuente que las máx/mín de la tabla
+            temp, temp_src = m["temp"], "AEMET"
         votes = {k: rows.get(t, {}).get("precipitation") for k, rows in rain_models.items()}
         votes = {k: v for k, v in votes.items() if v is not None}
         if votes:
@@ -344,10 +424,18 @@ def build():
             "freezing": num(b.get("freezing_level_height"), 0),
             "is_day": is_day,
             "sky": sky,
-            "src": {"temp": "AROME" if use_arome else "Open-Meteo", "sky": ("AEMET" if m.get("sky") else "Open-Meteo") + (" (ajustado por modelos)" if sky_adjusted else ""), "precip": precip_src},
+            "src": {"temp": temp_src, "sky": ("AEMET" if m.get("sky") else "Open-Meteo") + (" (ajustado por modelos)" if sky_adjusted else ""), "precip": precip_src},
         })
 
+    fit_to_daily(hours, ad)
+
     # días: AEMET manda en máx/mín, cielo, probabilidad y viento; el resto, del modelo
+    arome_days = full_days(arome)
+    log_forecast(now, {
+        "aemet": {k: (v.get("tmin"), v.get("tmax")) for k, v in ad.items()},
+        "arome": arome_days,
+        "combinado": full_days(base_h),
+    })
     d = base.get("daily", {})
     by_date = {}
     for hr in hours:
