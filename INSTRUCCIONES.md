@@ -19,7 +19,7 @@ De arriba abajo:
 - **Arco solar y fase lunar:** posición del sol durante el día, orto y ocaso, y fase de la luna.
 - **Pronóstico de polen:** máximo diario de aliso, abedul, gramíneas, artemisia, olivo y ambrosía (granos/m³), hasta 5 días, del modelo CAMS Europa (~11 km). Fuera de temporada, algunos tipos salen como «—».
 - **Diagramas externos:** conjunto de modelos GFS de Wetterzentrale (al pulsarlo se abre su página) y el radar de Windy, que se carga al pulsar «Cargar radar Windy».
-- **Tema claro y oscuro:** el botón de la esquina superior derecha cambia el tema; la web recuerda tu elección.
+- **Tema claro y oscuro:** el botón del final de la página cambia el tema; la web recuerda tu elección.
 
 La página se actualiza sola: la estación cada minuto y el pronóstico cada 15 minutos.
 
