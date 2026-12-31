@@ -106,9 +106,9 @@ body {
 }
 
 .theme-toggle-wrap {
-  position: absolute;
-  top: 0;
-  right: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
 }
 
 .theme-toggle {
@@ -467,26 +467,6 @@ body {
 @media (max-width: 600px) {
   .diagrams-row {
     grid-template-columns: 1fr;
-  }
-}
-
-/* El botón de tema es position:absolute (top:0; right:0) sobre un .header
-   centrado — en pantallas estrechas el título largo ("Meteo Cerdanyola -
-   Ateneu") queda debajo del botón y se ve cortado (bug real detectado
-   2026-08-08). Por debajo de 480px lo sacamos del flujo absoluto y lo
-   apilamos encima del título, así nunca se solapan sea cual sea la
-   longitud del texto. */
-@media (max-width: 480px) {
-  .header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .theme-toggle-wrap {
-    position: static;
-    order: -1;
-    align-self: flex-end;
-    margin-bottom: 0.75rem;
   }
 }
 
@@ -858,7 +838,6 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: 
 .header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; text-align: left; margin-bottom: 0; padding: 14px 0 10px; border-bottom: 1px solid var(--ink); }
 .header .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text); text-decoration: none; }
 .header .hist-back { margin: 0; display: flex; gap: 14px; }
-.header .theme-toggle-wrap { position: static; margin-left: auto; }
 .hist-back a { color: var(--text); font-family: var(--mono); font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
 .theme-toggle { border-color: var(--ink); color: var(--text); background: var(--bg); }
 body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg); }
@@ -906,13 +885,11 @@ body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg)
 .footer { border-top: 1px solid var(--ink); margin-top: 40px; padding-top: 14px; }
 .footer a, .pollen-attribution a { color: var(--text); }
 :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-@media (max-width: 500px) { .header .theme-toggle-wrap { margin-left: 0; } }
 .hero-ext-temp { color: var(--text) !important; }
 .header { flex-direction: row; }
 
 /* Páginas interiores: cabecera en columna y los mismos títulos de sección */
 .header h1 ~ .location { margin: 0; }
-.header:has(h1) .theme-toggle-wrap { order: 3; }
 .header:has(h1) .hist-back { order: 4; width: 100%; }
 .hist-title {
   font-size: .95rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: .16em;
@@ -1024,3 +1001,8 @@ body.theme-light .theme-toggle { border-color: var(--ink); background: var(--bg)
 .alert-text { font-weight: 700; border-bottom: 3px solid var(--lv); }
 .week li.lv-yellow, .week li.lv-orange, .week li.lv-red { box-shadow: inset 5px 0 0 var(--lv); padding-left: 10px; }
 .week .alert-day { grid-column: 1 / -1; font-size: .72rem; }
+
+/* Icono junto al título */
+.header .brand { display: inline-flex; align-items: center; gap: 10px; }
+.header h1 { display: flex; align-items: center; gap: 10px; }
+.logo { flex: none; }

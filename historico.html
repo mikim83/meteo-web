@@ -42,8 +42,8 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261230i">
-  <link rel="stylesheet" href="historico.css?v=20261230i">
+  <link rel="stylesheet" href="styles.css?v=20261230j">
+  <link rel="stylesheet" href="historico.css?v=20261230j">
   <link rel="preload" href="fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -61,13 +61,7 @@
 <body>
   <div class="app">
     <header class="header">
-      <div class="theme-toggle-wrap">
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Cambiar tema">
-          <span class="theme-toggle-icon"></span>
-          <span class="theme-toggle-label">Modo oscuro</span>
-        </button>
-      </div>
-      <h1>Histórico meteorológico</h1>
+      <h1><img class="logo" src="favicon.svg" alt="" width="30" height="30">Histórico meteorológico</h1>
       <p class="location">Cerdanyola del Vallès · desde junio de 2023</p>
       <p class="hist-back"><a href="index.html">&larr; Volver al tiempo actual</a></p>
     </header>
@@ -125,8 +119,14 @@
 
     <footer class="footer">
       <p><a href="index.html">Meteo Cerdanyola en tiempo real</a> · <a href="incendios.html">Incendios</a> · <a href="instrucciones.html">Instrucciones</a></p>
+      <div class="theme-toggle-wrap">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Cambiar tema">
+          <span class="theme-toggle-icon"></span>
+          <span class="theme-toggle-label">Modo oscuro</span>
+        </button>
+      </div>
     </footer>
   </div>
-  <script src="historico.js?v=20261230i"></script>
+  <script src="historico.js?v=20261230j"></script>
 </body>
 </html>
