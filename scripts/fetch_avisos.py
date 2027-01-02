@@ -2,10 +2,10 @@
 """Escribe en /data/meteo/avisos.json los avisos oficiales de AEMET (Meteoalerta)
 que afectan a Cerdanyola del Vallès.
 
-AEMET publica un único paquete (tar de ficheros CAP) con los avisos de toda
-España; aquí se queda solo con los que incluyen el punto de la estación.
-La clave de AEMET OpenData se lee de ~/.config/meteo/aemet.key y no se escribe
-en ningún sitio.
+Se leen del canal RSS público de AEMET (un fichero CAP por zona; solo se piden
+los de Cataluña) y se queda con los que incluyen el punto de la estación. Si el
+RSS falla se prueba con AEMET OpenData, cuya clave se lee de
+~/.config/meteo/aemet.key y no se escribe en ningún sitio.
 
 Si la descarga falla no se toca el fichero anterior: la web descarta los datos
 con más de 3 h, para no confundir "no lo sabemos" con "no hay avisos".
@@ -19,6 +19,7 @@ import os
 import sys
 import tarfile
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
@@ -27,6 +28,9 @@ OUT = "/data/meteo/avisos.json"
 KEY_FILE = os.path.expanduser("~/.config/meteo/aemet.key")
 LAT, LON = 41.4911, 2.1401
 INDEX = "https://opendata.aemet.es/opendata/api/avisos_cap/ultimoelaborado/area/esp"
+RSS = "https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/rss/CAP_AFAE_wah_RSS.xml"
+CAP_BASE = "https://www.aemet.es/documentos_d/eltiempo/prediccion/avisos/cap/"
+REGION = "_AFAZ69"  # zonas de Cataluña en el nombre del fichero
 OFFICIAL = "https://www.aemet.es/es/eltiempo/prediccion/avisos"
 UA = {"User-Agent": "meteo.dob-world.com avisos", "Accept": "application/json"}
 NS = {"c": "urn:oasis:names:tc:emergency:cap:1.2"}
@@ -95,6 +99,23 @@ def parse_cap(xml):
     }
 
 
+def download_rss():
+    root = ET.fromstring(get(RSS, {"Accept": "application/rss+xml"}))
+    if root.find("channel") is None:
+        raise RuntimeError("el RSS no es válido")
+    links = [(i.findtext("link") or "").strip() for i in root.iter("item")]
+    links = [u for u in links if u.startswith(CAP_BASE) and REGION in u]
+    # Si falla uno solo se da por fallida la consulta: media lista de avisos engaña
+    with ThreadPoolExecutor(6) as pool:
+        return list(pool.map(get, links))
+
+
+def download_api():
+    with open(KEY_FILE, encoding="utf-8") as f:
+        key = f.read().strip().split("=")[-1].strip("\"' ")
+    return download(key)
+
+
 def download(key):
     index = json.loads(decode(get(INDEX, {"api_key": key})))
     if index.get("estado") == 404:  # no hay ningún boletín de avisos en vigor
@@ -128,9 +149,11 @@ def current(files, now):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else OUT
     try:
-        with open(KEY_FILE, encoding="utf-8") as f:
-            key = f.read().strip().split("=")[-1].strip("\"' ")
-        files = download(key)
+        try:
+            files = download_rss()
+        except Exception as e:
+            log(f"RSS de AEMET: {type(e).__name__}: {e}; se prueba OpenData")
+            files = download_api()
         now = datetime.now(timezone.utc)
         warnings = current(files, now)
     except Exception as e:  # sin traza: la URL o las cabeceras no deben acabar en el log
